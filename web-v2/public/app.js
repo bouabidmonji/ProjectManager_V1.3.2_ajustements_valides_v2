@@ -41,7 +41,7 @@ function applyLanguage(lang){
  if(year&&year.options[0])year.options[0].textContent=t.allYears;if(state&&state.options[0])state.options[0].textContent=t.allStates;if(cat&&cat.options[0])cat.options[0].textContent=t.allCategories;if(dashYear&&dashYear.options[0])dashYear.options[0].textContent=t.allYears;
  const newBtn=$('#newProjectBtn');if(newBtn)newBtn.textContent='+ '+t.newProject;
  const loginTitle=$('#loginView h1');if(loginTitle)loginTitle.textContent=t.loginTitle;const loginSub=$('#loginView p');if(loginSub)loginSub.textContent=t.loginSub;const loginBtn=$('#loginForm button');if(loginBtn)loginBtn.textContent=t.login;
- const projectHeaders=ar?['الرمز','عنوان المشروع','سنة البرمجة','الصنف','الكلفة المحينة','الإنجاز المادي','الوضعية','الملف']:['Code','Intitulé','Année de programmation','Catégorie','Coût actualisé','Avancement','État','Fiche'];
+ const projectHeaders=ar?['الرمز','عنوان المشروع','سنة البرمجة','الصنف','الكلفة المحينة','الإنجاز المادي','الوضعية','الإجراءات']:['Code','Intitulé','Année de programmation','Catégorie','Coût actualisé','Avancement','État','Actions'];
  document.querySelectorAll('#projectsPage thead th').forEach((el,i)=>{if(projectHeaders[i])el.textContent=projectHeaders[i];});
  const recentHeaders=ar?['الرمز','المشروع','سنة البرمجة','نسبة التقدم','آخر تحيين']:['Code','Projet','Année de programmation','Avancement','Dernier suivi'];
  document.querySelectorAll('#recentRows').forEach(()=>document.querySelectorAll('#dashboardPage .lower-grid thead th').forEach((el,i)=>{if(recentHeaders[i])el.textContent=recentHeaders[i];}));
