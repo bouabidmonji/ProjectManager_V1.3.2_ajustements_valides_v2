@@ -699,3 +699,42 @@ body.rtl #projectsPage thead th{word-break:normal;overflow-wrap:break-word}
  #projectsPage table{min-width:1510px}
  #projectsPage th:nth-child(2),#projectsPage td:nth-child(2){width:320px;min-width:320px}
 }
+
+
+/* Alignement cohérent des cellules et en-têtes du tableau projets */
+#projectsPage table{table-layout:fixed;border-collapse:separate;border-spacing:0}
+#projectsPage thead th{
+ white-space:normal!important;
+ overflow-wrap:normal!important;
+ word-break:keep-all!important;
+ hyphens:none!important;
+ text-align:center!important;
+ vertical-align:middle;
+}
+#projectsPage tbody td{
+ box-sizing:border-box;
+ vertical-align:middle;
+ text-align:center;
+ white-space:normal;
+ overflow-wrap:normal;
+ word-break:normal;
+}
+#projectsPage thead th:nth-child(2),
+#projectsPage tbody td:nth-child(2){text-align:start!important}
+#projectsPage thead th:nth-child(3),
+#projectsPage tbody td:nth-child(3){width:105px;min-width:105px;text-align:center!important}
+#projectsPage thead th:nth-child(4),
+#projectsPage tbody td:nth-child(4){text-align:center!important}
+#projectsPage thead th:nth-child(5),
+#projectsPage tbody td:nth-child(5),
+#projectsPage thead th:nth-child(6),
+#projectsPage tbody td:nth-child(6),
+#projectsPage thead th:nth-child(7),
+#projectsPage tbody td:nth-child(7){text-align:center!important}
+#projectsPage tbody td:nth-child(2){overflow-wrap:anywhere;word-break:normal}
+#projectsPage thead th:nth-child(3){padding-left:8px;padding-right:8px}
+#projectsPage thead th:last-child,
+#projectsPage tbody td.project-actions{position:sticky;right:0;z-index:5;background:#fff}
+#projectsPage thead th:last-child{background:#f5f8fb}
+body.rtl #projectsPage thead th:last-child,
+body.rtl #projectsPage tbody td.project-actions{right:auto;left:0}
