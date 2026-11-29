@@ -618,3 +618,24 @@ body.rtl .reallocation-line{direction:rtl}
 .gis-project-search input{width:100%;min-width:0}
 .gis-toolbar #gisProjectLocate{align-self:end;white-space:nowrap}
 @media(max-width:600px){.gis-project-search{min-width:100%!important}}
+
+
+/* Projet : garantir la visibilité de l'état opérationnel et offrir un accès direct à sa localisation */
+#projectsPage .table-wrap{isolation:isolate;overflow:auto;max-width:100%}
+#projectsPage table{min-width:1360px;table-layout:fixed}
+#projectsPage th:nth-child(1),#projectsPage td:nth-child(1){width:115px}
+#projectsPage th:nth-child(2),#projectsPage td:nth-child(2){width:310px}
+#projectsPage th:nth-child(3),#projectsPage td:nth-child(3){width:90px}
+#projectsPage th:nth-child(4),#projectsPage td:nth-child(4){width:155px}
+#projectsPage th:nth-child(5),#projectsPage td:nth-child(5){width:145px}
+#projectsPage th:nth-child(6),#projectsPage td:nth-child(6){width:115px}
+#projectsPage th:nth-child(7),#projectsPage td:nth-child(7){width:175px;min-width:175px;white-space:normal}
+#projectsPage td:nth-child(7) .status{display:inline-block;white-space:normal;line-height:1.35;max-width:100%;text-align:center}
+#projectsPage th:last-child,#projectsPage td.project-actions{width:160px;min-width:160px}
+#projectsPage td.project-actions{gap:5px}
+.project-location-access{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:14px;padding:14px;border:1px solid #dfe8f0;border-radius:10px;background:#f7f9fc}
+.project-location-access p{margin:5px 0 0}
+.project-location-access button{white-space:nowrap}
+body.rtl #projectsPage th:last-child,body.rtl #projectsPage td.project-actions{right:auto;left:0}
+body.rtl #projectsPage th:nth-child(7),body.rtl #projectsPage td:nth-child(7){text-align:right}
+@media(max-width:650px){.project-location-access{align-items:stretch;flex-direction:column}}
