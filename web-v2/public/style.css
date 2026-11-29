@@ -609,3 +609,12 @@ main{max-width:none;width:calc(100% - 248px);min-width:0}
 
 body.rtl #projectsPage th:last-child,body.rtl #projectsPage td.project-actions{right:auto;left:0;box-shadow:5px 0 8px rgba(20,44,71,.06)}
 body.rtl .reallocation-line{direction:rtl}
+
+/* Correctif tableau projets : réserver une largeur réelle à la colonne État avant les actions fixes */
+#projectsPage table{min-width:1240px;table-layout:auto}
+#projectsPage th:nth-last-child(2),#projectsPage td:nth-last-child(2){min-width:150px;width:150px}
+#projectsPage th:last-child,#projectsPage td.project-actions{width:140px;min-width:140px}
+.gis-project-search{min-width:min(320px,100%)!important;flex:1.5!important}
+.gis-project-search input{width:100%;min-width:0}
+.gis-toolbar #gisProjectLocate{align-self:end;white-space:nowrap}
+@media(max-width:600px){.gis-project-search{min-width:100%!important}}
