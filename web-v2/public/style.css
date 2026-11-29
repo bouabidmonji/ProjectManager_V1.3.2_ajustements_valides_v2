@@ -660,3 +660,42 @@ body.rtl #projectsPage th:nth-child(7),body.rtl #projectsPage td:nth-child(7){te
 body.rtl #projectsPage th:last-child,body.rtl #projectsPage td.project-actions{right:auto;left:0}
 #gisReturnToProject{flex:0 0 auto;white-space:normal}
 @media(max-width:760px){#projectsPage table{min-width:1400px}#projectsPage th:nth-child(2),#projectsPage td:nth-child(2){width:270px;min-width:270px}}
+
+
+/* Lisibilité renforcée du registre des projets : intitulés complets et en-têtes lisibles */
+#projectsPage .table-wrap{overflow-x:auto;overflow-y:visible;position:relative}
+#projectsPage table{width:100%;min-width:1510px;table-layout:fixed}
+#projectsPage thead th{
+ white-space:normal!important;
+ overflow-wrap:break-word;
+ word-break:normal;
+ hyphens:none;
+ vertical-align:middle;
+ line-height:1.4;
+ padding:14px 12px;
+ height:auto;
+ min-height:58px;
+ text-align:center;
+}
+#projectsPage tbody td{vertical-align:middle;line-height:1.45}
+#projectsPage th:nth-child(1),#projectsPage td:nth-child(1){width:120px;min-width:120px}
+#projectsPage th:nth-child(2),#projectsPage td:nth-child(2){width:360px;min-width:360px}
+#projectsPage td:nth-child(2){
+ white-space:normal;
+ overflow:visible;
+ overflow-wrap:anywhere;
+ word-break:normal;
+ text-overflow:clip;
+}
+#projectsPage th:nth-child(3),#projectsPage td:nth-child(3){width:105px;min-width:105px}
+#projectsPage th:nth-child(4),#projectsPage td:nth-child(4){width:185px;min-width:185px}
+#projectsPage th:nth-child(5),#projectsPage td:nth-child(5){width:170px;min-width:170px}
+#projectsPage th:nth-child(6),#projectsPage td:nth-child(6){width:140px;min-width:140px}
+#projectsPage th:nth-child(7),#projectsPage td:nth-child(7){width:195px;min-width:195px}
+#projectsPage th:last-child,#projectsPage td.project-actions{width:195px;min-width:195px;max-width:195px}
+#projectsPage td.project-actions{white-space:nowrap;overflow:visible}
+body.rtl #projectsPage thead th{word-break:normal;overflow-wrap:break-word}
+@media(max-width:760px){
+ #projectsPage table{min-width:1510px}
+ #projectsPage th:nth-child(2),#projectsPage td:nth-child(2){width:320px;min-width:320px}
+}
