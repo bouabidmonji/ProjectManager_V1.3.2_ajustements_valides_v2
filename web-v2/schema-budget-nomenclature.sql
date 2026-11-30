@@ -142,10 +142,14 @@ SELECT p.category AS legacy_category,p.subcategory AS legacy_subcategory,
        COUNT(*)::integer AS project_count,
        array_agg(p.project_code ORDER BY p.project_code) AS project_codes
 FROM projects p
-LEFT JOIN project_budget_legacy_mapping m
- ON m.legacy_category=COALESCE(p.category,'')
-AND m.legacy_subcategory=COALESCE(p.subcategory,'')
-WHERE NULLIF(trim(p.category),'') IS NOT NULL AND m.id IS NULL
+LEFT JOIN app_settings c
+ ON c.group_key='project_category' AND c.code=p.category
+AND c.metadata->>'budget_level'='chapter' AND c.is_active=true
+LEFT JOIN app_settings sc
+ ON sc.group_key='project_subcategory' AND sc.code=p.subcategory
+AND sc.parent_id=c.id AND sc.metadata->>'budget_level'='paragraph' AND sc.is_active=true
+WHERE NULLIF(trim(p.category),'') IS NOT NULL
+  AND (c.id IS NULL OR (NULLIF(trim(p.subcategory),'') IS NOT NULL AND sc.id IS NULL))
 GROUP BY p.category,p.subcategory
 ORDER BY COUNT(*) DESC,p.category,p.subcategory;
 
