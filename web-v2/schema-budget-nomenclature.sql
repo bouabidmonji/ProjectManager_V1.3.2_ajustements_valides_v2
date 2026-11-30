@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS project_budget_legacy_mapping (
  id BIGSERIAL PRIMARY KEY,
  legacy_category TEXT NOT NULL,
  legacy_subcategory TEXT NOT NULL DEFAULT '',
- chapter_code TEXT NOT NULL REFERENCES app_settings(code) ON DELETE RESTRICT,
+ chapter_code TEXT NOT NULL,
  paragraph_code TEXT,
  created_by BIGINT REFERENCES app_users(id) ON DELETE SET NULL,
  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
