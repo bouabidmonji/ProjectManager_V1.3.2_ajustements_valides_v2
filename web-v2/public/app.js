@@ -226,35 +226,41 @@ function renderInvestmentFamilies(rows=allProjects,root=document){
  }).join('');
  const years=[...new Set(rows.map(p=>Number(p.initial_programming_year)).filter(y=>Number.isFinite(y)&&y>0))].sort((a,b)=>a-b);
  const series=[
-  {label:'Routes et pistes',family:'infrastructure',category:'roads'},
-  {label:'Eau potable',family:'infrastructure',category:'drinking_water'},
-  {label:'Assainissement',family:'infrastructure',category:'sanitation'},
-  {label:'Éclairage public',family:'infrastructure',category:'public_lighting'},
-  {label:'Embellissement',family:'embellishment'},
-  {label:'Acquisition de matériel de propreté',family:'material'}
+  {key:'infrastructure',label:'Infrastructure',family:'infrastructure'},
+  {key:'embellishment',label:'Embellissement',family:'embellishment'},
+  {key:'material',label:'Acquisition de matériel de propreté',family:'material'},
+  {key:'roads',label:'Routes et pistes',family:'infrastructure',category:'roads'},
+  {key:'drinking_water',label:'Eau potable',family:'infrastructure',category:'drinking_water'},
+  {key:'sanitation',label:'Assainissement',family:'infrastructure',category:'sanitation'},
+  {key:'public_lighting',label:'Éclairage public',family:'infrastructure',category:'public_lighting'}
  ];
- const yearly=years.map(year=>{
-  const inYear=known.filter(x=>Number(x.project.initial_programming_year)===year);
-  const values=series.map(item=>investmentAmount(inYear.filter(x=>x.family===item.family&&(!item.category||x.category===item.category)).map(x=>x.project)));
-  return {year,values,total:values.reduce((a,b)=>a+b,0)};
- });
- let chart='';
- if(years.length){
-  const w=Math.max(680,years.length*115+150),h=350,l=100,r=28,t=28,b=68,pw=w-l-r,ph=h-t-b;
-  const maxYear=Math.max(1,...yearly.map(x=>x.total)),colors=['#2676a5','#4b9aaf','#7e9b42','#8b78bd','#e59b45','#d46c72'];
-  const barW=Math.min(58,pw/years.length*.52),xAt=i=>l+(years.length===1?pw/2:i*pw/(years.length-1));
-  const grid=[0,.25,.5,.75,1].map(f=>{const y=t+ph-f*ph;return '<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" class="chart-grid"/><text x="'+(l-10)+'" y="'+(y+4)+'" text-anchor="end" class="axis-label">'+money(maxYear*f).replace(' DT','')+'</text>';}).join('');
-  const bars=yearly.map((row,i)=>{
-   let y=t+ph;
-   const rects=row.values.map((value,j)=>{const bh=value/maxYear*ph;y-=bh;return '<rect x="'+(xAt(i)-barW/2)+'" y="'+y+'" width="'+barW+'" height="'+Math.max(0,bh)+'" fill="'+colors[j]+'" rx="2"><title>'+esc(series[j].label)+' · '+row.year+' · '+money(value)+'</title></rect>';}).join('');
-   return '<g>'+rects+'<text x="'+xAt(i)+'" y="'+(h-40)+'" text-anchor="middle" class="axis-label">'+row.year+'</text><text x="'+xAt(i)+'" y="'+(Math.max(t+12,y-8))+'" text-anchor="middle" class="point-label">'+money(row.total)+'</text><rect x="'+(xAt(i)-barW/2-5)+'" y="'+t+'" width="'+(barW+10)+'" height="'+ph+'" fill="transparent" data-investment-year="'+row.year+'" tabindex="0" style="cursor:pointer"><title>'+row.year+' · Total : '+money(row.total)+'</title></rect></g>';
+ const colors={infrastructure:'#2676a5',embellishment:'#e59b45',material:'#d46c72',roads:'#2676a5',drinking_water:'#4b9aaf',sanitation:'#7e9b42',public_lighting:'#8b78bd'};
+ const valuesFor=(item,year)=>investmentAmount(known.filter(x=>Number(x.project.initial_programming_year)===year&&x.family===item.family&&(!item.category||x.category===item.category)).map(x=>x.project));
+ const chartOptions='<option value="all">Toutes les familles</option><option value="infrastructure">Infrastructure – détail par catégorie</option><option value="embellishment">Embellissement</option><option value="material">Matériel de propreté</option>';
+ const drawTrend=(mode)=>{
+  if(!years.length)return '<p class="muted">Aucune année de programmation renseignée pour afficher l’évolution annuelle.</p>';
+  const active=mode==='all'?series.slice(0,3):mode==='infrastructure'?series.slice(3):series.filter(x=>x.key===mode);
+  const data=active.map(item=>({item,values:years.map(year=>valuesFor(item,year))}));
+  const maxValue=Math.max(1,...data.flatMap(x=>x.values));
+  const w=Math.max(680,years.length*125+140),h=360,l=105,r=35,t=30,b=62,pw=w-l-r,ph=h-t-b;
+  const xAt=i=>l+(years.length===1?pw/2:i*pw/(years.length-1));
+  const yAt=value=>t+ph-(value/maxValue)*ph;
+  const grid=[0,.25,.5,.75,1].map(f=>{const value=maxValue*f,y=yAt(value);return '<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" class="chart-grid"/><text x="'+(l-10)+'" y="'+(y+4)+'" text-anchor="end" class="axis-label">'+money(value).replace(' DT','')+'</text>';}).join('');
+  const lines=data.map(({item,values})=>{
+   const points=values.map((value,i)=>xAt(i)+','+yAt(value)).join(' ');
+   const dots=values.map((value,i)=>'<circle cx="'+xAt(i)+'" cy="'+yAt(value)+'" r="4.5" fill="'+colors[item.key]+'" stroke="white" stroke-width="1.5"><title>'+esc(item.label)+' · '+years[i]+' · '+money(value)+'</title></circle>').join('');
+   return '<g><polyline points="'+points+'" fill="none" stroke="'+colors[item.key]+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'</g>';
   }).join('');
-  const legend=series.map((item,i)=>'<span><i style="background:'+colors[i]+'"></i>'+esc(item.label)+'</span>').join('');
-  chart='<div class="trend-legend">'+legend+'</div><div class="svg-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="trend-svg" role="img" aria-label="Évolution annuelle des crédits actualisés par famille et catégorie">'+grid+bars+'</svg></div><p class="chart-hint">Colonnes empilées par année de programmation · Crédits actualisés · Infrastructure détaillée en quatre catégories</p>';
- }else chart='<p class="muted">Aucune année de programmation renseignée pour afficher l’évolution annuelle.</p>';
+  const labels=years.map((year,i)=>'<text x="'+xAt(i)+'" y="'+(h-28)+'" text-anchor="middle" class="axis-label">'+year+'</text>').join('');
+  const legend=data.map(({item})=>'<span><i style="background:'+colors[item.key]+'"></i>'+esc(item.label)+'</span>').join('');
+  return '<div class="trend-legend">'+legend+'</div><div class="svg-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="trend-svg" role="img" aria-label="Évolution annuelle non cumulée des crédits actualisés">'+grid+lines+labels+'</svg></div><p class="chart-hint">Courbes annuelles non cumulées · Crédits actualisés · Chaque point représente le montant de l’année</p>';
+ };
+ let selectedMode='all';
+ let chart='<div class="investment-trend-filter"><label for="investmentTrendFilter">Afficher :</label><select id="investmentTrendFilter">'+chartOptions+'</select></div><div id="investmentTrendPlot">'+drawTrend(selectedMode)+'</div>';
  const missing=unknown.length?'<button type="button" class="investment-unclassified" data-investment-unclassified="1">'+unknown.length+' projet(s) sans classification exploitable · '+money(investmentAmount(unknown.map(x=>x.project)))+' de crédits actualisés</button>':'';
  const classifiedHint='<p class="chart-hint">'+known.length+' projet(s) pris en compte · '+money(total)+' de crédits actualisés · '+years.length+' année(s) de programmation</p>';
  host.innerHTML='<div class="investment-family-grid">'+cards+'</div>'+chart+classifiedHint+missing;
+ const trendFilter=host.querySelector('#investmentTrendFilter');if(trendFilter)trendFilter.addEventListener('change',()=>{selectedMode=trendFilter.value;const plot=host.querySelector('#investmentTrendPlot');if(plot)plot.innerHTML=drawTrend(selectedMode);});
  host.querySelectorAll('[data-investment-family]').forEach(el=>el.addEventListener('click',()=>showInvestmentDetail(rows,{family:el.dataset.investmentFamily,category:el.dataset.investmentCategory||null})));
  const unclassified=host.querySelector('[data-investment-unclassified]');if(unclassified)unclassified.addEventListener('click',()=>showInvestmentDetail(rows,{unclassified:true}));
 }
