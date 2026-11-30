@@ -34,7 +34,7 @@
 </div><button class="primary">Enregistrer le reliquat</button><span class="form-message" id="adjudicationResidualMessage"></span></form></article>
 <article class="panel"><div class="panel-head"><div><h2>Créer un lot de réaffectation</h2><p class="muted">Regrouper plusieurs sources et les distribuer à des projets existants ou nouvellement créés. PV du conseil obligatoire.</p></div></div>
 <form id="reallocationBatchForm" class="profile-edit"><div class="edit-grid">
-<label>Référence du PV<input name="pv_reference" required maxlength="160"></label><label>Date du PV<input name="pv_date" type="date" required></label>
+<label>Référence du PV<input name="pv_reference" required maxlength="160"></label><label>Date du PV<input name="pv_date" type="date" required></label><label class="wide">Document du PV (PDF, JPG ou PNG)<input id="reallocationPvFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required><small class="muted">Le fichier du PV est obligatoire · 20 Mo maximum.</small></label>
 <label class="wide">Observations<textarea name="notes" rows="2"></textarea></label>
 </div><div id="reallocationLines"></div><div class="reallocation-form-actions"><button type="button" id="addReallocationLine" class="secondary">+ Ajouter une affectation</button><button class="primary">Valider le lot</button></div><span class="form-message" id="reallocationBatchMessage"></span></form></article>
 </div>
