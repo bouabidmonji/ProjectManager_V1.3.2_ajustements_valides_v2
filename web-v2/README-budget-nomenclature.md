@@ -47,3 +47,8 @@ Cette migration ajoute deux champs indépendants de la nomenclature budgétaire 
 - `investment_category` : routes, éclairage public, assainissement ou eau potable, uniquement pour Infrastructure.
 
 Aucune classification n'est attribuée automatiquement aux projets existants. Ils restent visibles dans la ligne « Projets à classer » du graphique, avec leur montant actualisé, jusqu'à leur qualification manuelle dans la fiche projet. La classification peut être renseignée par les profils administrateur et service technique.
+
+## Bibliothèque documentaire étendue
+Après `schema-documents.sql` et `schema-payment-documents.sql`, exécuter `schema-document-library-extensions.sql`.
+Cette migration supprime la liste figée des types de documents dans la contrainte SQL. Les types actifs ajoutés dans Paramètres (rubriques technique et financière) deviennent utilisables sans nouvelle modification du schéma. Les documents déjà déposés sont conservés.
+La bibliothèque du menu Documents rassemble les pièces techniques, financières et les justificatifs de paiement. Les justificatifs de paiement restent rattachés à leur paiement d'origine.
