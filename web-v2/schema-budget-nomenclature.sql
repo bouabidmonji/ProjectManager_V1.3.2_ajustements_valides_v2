@@ -47,7 +47,7 @@ FROM chapters
 ON CONFLICT(group_key,code) DO UPDATE SET
  label_fr=EXCLUDED.label_fr,label_ar=EXCLUDED.label_ar,
  metadata=app_settings.metadata||EXCLUDED.metadata,sort_order=EXCLUDED.sort_order,
- is_active=true,updated_at=now();
+ is_active=true,is_system=true,updated_at=now();
 
 WITH paragraphs(chapter_code,code,label_fr,label_ar,sort_order) AS (
  VALUES
@@ -121,7 +121,7 @@ FROM paragraphs p JOIN parents c ON c.code=p.chapter_code
 ON CONFLICT(group_key,code) DO UPDATE SET
  label_fr=EXCLUDED.label_fr,label_ar=EXCLUDED.label_ar,parent_id=EXCLUDED.parent_id,
  metadata=app_settings.metadata||EXCLUDED.metadata,sort_order=EXCLUDED.sort_order,
- is_active=true,updated_at=now();
+ is_active=true,is_system=true,updated_at=now();
 
 -- Table de correspondance : les anciennes catégories restent inchangées tant qu'une
 -- correspondance explicite n'a pas été validée par l'administrateur.
