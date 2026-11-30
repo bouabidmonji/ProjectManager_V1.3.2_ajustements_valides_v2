@@ -738,3 +738,10 @@ body.rtl #projectsPage thead th{word-break:normal;overflow-wrap:break-word}
 #projectsPage thead th:last-child{background:#f5f8fb}
 body.rtl #projectsPage thead th:last-child,
 body.rtl #projectsPage tbody td.project-actions{right:auto;left:0}
+
+
+/* Référentiel budgétaire : champs de consentement du bailleur */
+.reallocation-line .rr-funder-consent{grid-column:1/-1;width:100%;padding:10px 12px;border:1px solid #e5c98a;border-radius:8px;background:#fffaf0}
+.reallocation-line .rr-funder-consent .edit-grid{margin:8px 0 0}
+.reallocation-line .rr-funder-consent p{margin:0;font-size:12px}
+body.rtl .reallocation-line .rr-funder-consent{text-align:right}
