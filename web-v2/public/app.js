@@ -167,7 +167,7 @@ function showLowConsumptionProjects(year,rows,threshold=25,root=document){
 function investmentFamilyLabel(value){return ({infrastructure:'Infrastructure',embellishment:'Embellissement',material:'Acquisition de matériel de propreté'}[value]||'Non classé');}
 function investmentCategoryLabel(value){return ({roads:'Routes et pistes',public_lighting:'Éclairage public',sanitation:'Assainissement',drinking_water:'Eau potable'}[value]||value||'Non classé');}
 function investmentTextKey(value){
- return String(value??'').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9./]+/g,' ').trim();
+ return String(value??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9./]+/g,' ').trim();
 }
 function investmentClassification(project){
  const families=['infrastructure','embellishment','material'];
