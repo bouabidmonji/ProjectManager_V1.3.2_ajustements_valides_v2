@@ -70,3 +70,15 @@ CREATE INDEX IF NOT EXISTS idx_reallocation_allocations_beneficiary ON reallocat
 COMMENT ON TABLE project_residual_sources IS 'Origine et disponibilité des reliquats après adjudication ou après clôture définitive.';
 COMMENT ON TABLE reallocation_batches IS 'Décisions de réaffectation budgétaire validées par PV du conseil.';
 COMMENT ON TABLE reallocation_allocations IS 'Traçabilité des montants transférés de chaque source vers chaque projet bénéficiaire, avec consentement du bailleur si fonds transférés.';
+
+
+CREATE TABLE IF NOT EXISTS reallocation_batch_documents (
+ id bigserial PRIMARY KEY,
+ batch_id bigint NOT NULL UNIQUE REFERENCES reallocation_batches(id) ON DELETE CASCADE,
+ original_filename varchar(255) NOT NULL,
+ stored_filename varchar(255) NOT NULL,
+ mime_type varchar(100) NOT NULL,
+ file_size bigint NOT NULL,
+ uploaded_by bigint REFERENCES app_users(id),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
