@@ -4,6 +4,18 @@
 
 BEGIN;
 
+-- Qualification des fonds inscrits sous « Autres sources ».
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS other_funding_origin TEXT NOT NULL DEFAULT 'unknown';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS other_funding_provider TEXT;
+DO $constraint$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='projects_other_funding_origin_check') THEN
+  ALTER TABLE projects ADD CONSTRAINT projects_other_funding_origin_check
+   CHECK (other_funding_origin IN ('unknown','transferred_fund','other_non_transferred'));
+ END IF;
+END
+$constraint$;
+
 -- Les codes officiels sont enregistrés dans les groupes déjà utilisés par les fiches projet.
 -- Les sous-paragraphes utilisent un code hiérarchique unique : CHAPITRE/PARAGRAPHE.
 WITH chapters(code,label_fr,label_ar,sort_order) AS (
