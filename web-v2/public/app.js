@@ -220,7 +220,7 @@ function showChartDetail(panel,key,value,label,root=document,rows=dashboardSubse
  const host=root.querySelector('#'+(panel==='trend'?'trendDetail':panel==='category'?'categoryDetail':panel+'Detail'));
  if(!host)return;
  const title=key==='trendCategory'?budgetChapterLabel(label)+' — '+value:label;
- host.innerHTML='<div class="detail-title"><div><b>'+esc(title)+'</b><small>'+items.length+' projet(s) · '+money(sum(items,'updated_cost'))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>'<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(p.title)+'<small>'+statusLabel(p.operational_status)+' · '+money(p.updated_cost)+'</small></button>').join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
+ host.innerHTML='<div class="detail-title"><div><b>'+esc(title)+'</b><small>'+items.length+' projet(s) · '+money(sum(items,'updated_cost'))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>'<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(p.title)+'<small>'+statusLabel(p.operational_status)+(p.subcategory?' · '+esc(settingsLabel('project_subcategory',p.subcategory)):'')+' · '+money(p.updated_cost)+'</small></button>').join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
  host.classList.remove('hidden');host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');
  host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
 }
