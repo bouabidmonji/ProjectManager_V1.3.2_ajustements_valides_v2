@@ -69,7 +69,7 @@ function renderDashboard(){
  $('#kProvisional').textContent=money(provisionalTotal);$('#kProvisionalSub').textContent=currentLang==='ar'?provisional.length+' مشروع منجز دون غلق نهائي':provisional.length+' projet(s) achevé(s) non clôturé(s)';
  $('#kFinalResidual').textContent=money(finalTotal);$('#kFinalSub').textContent=currentLang==='ar'?finalClosed.length+' مشروع مغلق نهائيا':finalClosed.length+' projet(s) clôturé(s) définitivement';
  bindKpiDrilldowns();
- renderYearChart();renderStatusChart(rows);renderFundingChart(rows);renderCategoryChart(allProjects);renderInvestmentFamilies(rows);renderRecent(rows);renderAlerts(rows);translateUiTree();
+ renderYearChart();renderStatusChart(rows);renderFundingChart(rows);renderCategoryChart(allProjects);renderTrend(allProjects,document);renderRecent(rows);renderAlerts(rows);translateUiTree();
 }
 function showKpiDetail(kind){
  const rows=dashboardSubset||[];let title='',items=[];
@@ -187,37 +187,39 @@ function showInvestmentDetail(rows,filter){
  host.innerHTML='<div class="detail-title"><div><b>'+esc(label)+'</b><small>'+items.length+' projet(s) · Crédits actualisés : '+money(sum(items,'updated_cost'))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>'<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(p.title)+'<small>'+esc(investmentFamilyLabel(p.investment_family)+(p.investment_category?' · '+investmentCategoryLabel(p.investment_category):''))+' · '+money(p.updated_cost)+'</small></button>').join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
  host.classList.remove('hidden');host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
 }
+function budgetChapterLabel(code){return code==='__unclassified__'?'Chapitre non renseigné':settingsLabel('project_category',code);}
 function renderTrend(rows=allProjects,root=document){
- const years=[...new Set(rows.map(p=>Number(p.initial_programming_year)).filter(Boolean))].sort((a,b)=>a-b);
- const cats=[...new Set(rows.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
- if(trendSelected===null)trendSelected=[...cats];
- if(!trendSelected.length&&cats.length)trendSelected=[...cats];
- root.querySelector('#trendCategoryFilter').innerHTML=cats.map((c,i)=>'<label class="trend-option '+''+'"><input type="checkbox" value="'+esc(c)+'" '+(trendSelected.includes(c)?'checked':'')+'><i style="background:'+categoryColor(c,cats)+'"></i>'+esc(settingsLabel('project_category',c))+'</label>').join('');
- {root.querySelectorAll('#trendCategoryFilter input').forEach(el=>el.addEventListener('change',()=>{trendSelected=[...root.querySelectorAll('#trendCategoryFilter input:checked')].map(x=>x.value);drawTrend(years,cats,rows,root);}));}
- drawTrend(years,cats,rows,root);
+ const years=[...new Set(rows.map(p=>Number(p.initial_programming_year)).filter(Number.isFinite).filter(Boolean))].sort((a,b)=>a-b);
+ const categories=[...new Set(rows.map(p=>p.category||'__unclassified__'))].sort((a,b)=>budgetChapterLabel(a).localeCompare(budgetChapterLabel(b),'fr'));
+ drawTrend(years,categories,rows,root);
 }
-function drawTrend(years,cats,rows=allProjects,root=document){
- const selected=cats.filter(c=>trendSelected.includes(c));
- if(!years.length||!selected.length){root.querySelector('#allocationTrendChart').innerHTML='<p class="muted">Sélectionnez au moins une catégorie disposant de données.</p>';return;}
- const w=Math.max(560,years.length*105+110),h=280,l=82,r=22,t=24,b=48,pw=w-l-r,ph=h-t-b;
- const series=selected.map(c=>({category:c,values:years.map(y=>{const a=rows.filter(p=>p.category===c&&Number(p.initial_programming_year)===y);return {year:y,items:a,amount:sum(a,'updated_cost')};})}));
+function drawTrend(years,categories,rows=allProjects,root=document){
+ const host=root.querySelector('#allocationTrendChart');if(!host)return;
+ if(!years.length||!categories.length){host.innerHTML='<p class="muted">Aucune donnée annuelle disponible pour les crédits actualisés.</p>';return;}
+ const w=Math.max(650,years.length*105+130),h=320,l=100,r=28,t=24,b=52,pw=w-l-r,ph=h-t-b;
+ const series=categories.map(category=>({category,values:years.map(year=>{const items=rows.filter(p=>(p.category||'__unclassified__')===category&&Number(p.initial_programming_year)===year);return {year,items,amount:sum(items,'updated_cost')};})}));
  const max=Math.max(1,...series.flatMap(s=>s.values.map(v=>v.amount)));
- const yPos=v=>t+ph-v/max*ph;
- const grid=[0,.25,.5,.75,1].map(x=>{const y=t+ph-x*ph;return '<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" class="chart-grid"/><text x="'+(l-10)+'" y="'+(y+4)+'" text-anchor="end" class="axis-label">'+money(max*x).replace(' DT','')+'</text>';}).join('');
- const lines=series.map((s,i)=>{const color=categoryColor(s.category,cats);const points=s.values.map((v,j)=>({ ...v,x:l+(years.length===1?pw/2:j*pw/(years.length-1)),y:yPos(v.amount)}));const poly=points.map(p=>p.x+','+p.y).join(' ');return '<polyline points="'+poly+'" fill="none" stroke="'+color+'" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" class="animated-line"/>'+points.map(p=>'<circle class="trend-point" cx="'+p.x+'" cy="'+p.y+'" r="5" fill="'+color+'" data-trend-year="'+p.year+'" data-trend-category="'+esc(s.category)+'" tabindex="0"><title>'+esc(settingsLabel('project_category',s.category))+' · '+p.year+' · '+p.items.length+' projet(s) · '+money(p.amount)+'</title></circle>').join('');}).join('');
- const labels=years.map((y,i)=>'<text x="'+(l+(years.length===1?pw/2:i*pw/(years.length-1)))+'" y="'+(h-15)+'" text-anchor="middle" class="axis-label">'+y+'</text>').join('');
- const legend=series.map(s=>'<span><i style="background:'+categoryColor(s.category,cats)+'"></i>'+esc(settingsLabel('project_category',s.category))+'</span>').join('');
- root.querySelector('#allocationTrendChart').innerHTML='<div class="trend-legend">'+legend+'</div><div class="svg-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="trend-svg">'+grid+lines+labels+'</svg></div>';
- root.querySelectorAll('#allocationTrendChart [data-trend-year]').forEach(el=>el.addEventListener('click',()=>showChartDetail('trend','trendCategory',el.dataset.trendYear,el.dataset.trendCategory,root,rows)));
+ const yPos=value=>t+ph-value/max*ph;
+ const grid=[0,.25,.5,.75,1].map(f=>{const y=t+ph-f*ph;return '<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" class="chart-grid"/><text x="'+(l-10)+'" y="'+(y+4)+'" text-anchor="end" class="axis-label">'+money(max*f).replace(' DT','')+'</text>';}).join('');
+ const lines=series.map(s=>{
+  const color=categoryColor(s.category,categories),points=s.values.map((v,j)=>({...v,x:l+(years.length===1?pw/2:j*pw/(years.length-1)),y:yPos(v.amount)}));
+  const poly=points.map(p=>p.x+','+p.y).join(' ');
+  return '<polyline points="'+poly+'" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="animated-line"/>'+points.map(p=>'<circle class="trend-point" cx="'+p.x+'" cy="'+p.y+'" r="5" fill="'+color+'" data-trend-year="'+p.year+'" data-trend-category="'+esc(s.category)+'" tabindex="0"><title>'+esc(budgetChapterLabel(s.category))+' · '+p.year+' · '+p.items.length+' projet(s) · '+money(p.amount)+'</title></circle>').join('');
+ }).join('');
+ const labels=years.map((year,i)=>'<text x="'+(l+(years.length===1?pw/2:i*pw/(years.length-1)))+'" y="'+(h-16)+'" text-anchor="middle" class="axis-label">'+year+'</text>').join('');
+ const legend=series.map(s=>'<span><i style="background:'+categoryColor(s.category,categories)+'"></i>'+esc(budgetChapterLabel(s.category))+'</span>').join('');
+ host.innerHTML='<div class="trend-legend">'+legend+'</div><div class="svg-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="trend-svg" role="img" aria-label="Évolution annuelle des crédits actualisés par chapitre budgétaire">'+grid+lines+labels+'</svg></div>';
+ host.querySelectorAll('[data-trend-year]').forEach(el=>{el.addEventListener('click',()=>showChartDetail('trend','trendCategory',el.dataset.trendYear,el.dataset.trendCategory,root,rows));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click();}});});
 }
+
 function showChartDetail(panel,key,value,label,root=document,rows=dashboardSubset){
- let items=key==='trendCategory'?rows.filter(p=>p.category===label&&Number(p.initial_programming_year)===Number(value)):rows;
+ let items=key==='trendCategory'?rows.filter(p=>(p.category||'__unclassified__')===label&&Number(p.initial_programming_year)===Number(value)):rows;
  if(key==='status')items=items.filter(p=>(p.operational_status||'not_started')===value);
  if(key==='funding')items=items.filter(p=>Number(p[value])>0);
  if(key==='category')items=items.filter(p=>p.category===value);
  const host=root.querySelector('#'+(panel==='trend'?'trendDetail':panel==='category'?'categoryDetail':panel+'Detail'));
  if(!host)return;
- const title=key==='trendCategory'?label+' — '+value:label;
+ const title=key==='trendCategory'?budgetChapterLabel(label)+' — '+value:label;
  host.innerHTML='<div class="detail-title"><div><b>'+esc(title)+'</b><small>'+items.length+' projet(s) · '+money(sum(items,'updated_cost'))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>'<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(p.title)+'<small>'+statusLabel(p.operational_status)+' · '+money(p.updated_cost)+'</small></button>').join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
  host.classList.remove('hidden');host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');
  host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
@@ -328,8 +330,8 @@ async function loadAssignees(){const d=await api('/assignees');$('#principalSele
 async function loadDocuments(){
  const params=new URLSearchParams();for(const [id,key] of [['documentYear','year'],['documentCategory','category'],['documentSubcategory','subcategory'],['documentType','document_type'],['documentProject','project']]){const value=$('#'+id).value?.trim();if(value)params.set(key,value);}
  const data=await api('/documents'+(params.size?'?'+params.toString():'')),items=data.items||[];
- const typeLabels=Object.fromEntries([...settingsFor('document_type_technical',false),...settingsFor('document_type_finance',false)].map(x=>[x.code,settingsLabel(x.group_key,x.code)]));const typeSelect=$('#documentType'),oldType=typeSelect.value;typeSelect.innerHTML='<option value="">Tous les types de documents</option>'+[...settingsFor('document_type_technical'),...settingsFor('document_type_finance')].map(x=>'<option value="'+esc(x.code)+'">'+esc(settingsLabel(x.group_key,x.code))+'</option>').join('');if([...settingsFor('document_type_technical'),...settingsFor('document_type_finance')].some(x=>x.code===oldType))typeSelect.value=oldType;
- const rows=items.map(d=>{const url='/api/projects/'+encodeURIComponent(d.project_id)+'/documents/'+d.id+'/download';const preview=['application/pdf','image/jpeg','image/png'].includes(d.mime_type);return '<tr><td>'+esc(typeLabels[d.document_type]||d.document_type||'Type non renseigné')+'</td><td><b>'+esc(d.project_code)+'</b><br>'+esc(d.project_title)+'</td><td><b>'+esc(d.original_filename)+'</b><div class="document-file-actions">'+(preview?'<button type="button" class="secondary" data-document-preview="'+url+'" data-document-mime="'+esc(d.mime_type)+'" data-document-title="'+esc(d.original_filename)+'">Aperçu</button>':'')+' <a href="'+url+'">Télécharger</a></div></td></tr>';}).join('');
+ const configuredTypes=[...settingsFor('document_type_technical'),...settingsFor('document_type_finance')],typeLabels=Object.fromEntries(configuredTypes.map(x=>[x.code,settingsLabel(x.group_key,x.code)]));typeLabels.payment_justificatif='Justificatif de paiement';const typeSelect=$('#documentType'),oldType=typeSelect.value,allTypes=[...configuredTypes.map(x=>x.code),'payment_justificatif'];typeSelect.innerHTML='<option value="">Tous les types de documents</option>'+configuredTypes.map(x=>'<option value="'+esc(x.code)+'">'+esc(settingsLabel(x.group_key,x.code))+'</option>').join('')+'<option value="payment_justificatif">Justificatif de paiement</option>';if(allTypes.includes(oldType))typeSelect.value=oldType;
+ const rows=items.map(d=>{const url=d.source_kind==='payment'?'/api/projects/'+encodeURIComponent(d.project_id)+'/payments/'+d.payment_id+'/documents/'+d.id+'/download':'/api/projects/'+encodeURIComponent(d.project_id)+'/documents/'+d.id+'/download';const preview=['application/pdf','image/jpeg','image/png'].includes(d.mime_type);return '<tr><td>'+esc(typeLabels[d.document_type]||d.document_type||'Type non renseigné')+'</td><td><b>'+esc(d.project_code)+'</b><br>'+esc(d.project_title)+'</td><td><b>'+esc(d.original_filename)+'</b><div class="document-file-actions">'+(preview?'<button type="button" class="secondary" data-document-preview="'+url+'" data-document-mime="'+esc(d.mime_type)+'" data-document-title="'+esc(d.original_filename)+'">Aperçu</button>':'')+' <a href="'+url+'">Télécharger</a></div></td></tr>';}).join('');
  $('#documentRows').innerHTML=rows||'<tr><td colspan="3" class="muted">Aucun document ne correspond aux filtres.</td></tr>';$('#documentCount').textContent=currentLang==='ar'?items.length+' وثيقة':items.length+' document(s)';
  const fill=(id,values,allLabel)=>{const el=$('#'+id),v=el.value;el.innerHTML='<option value="">'+allLabel+'</option>'+values.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');if(values.includes(v))el.value=v;};
  const projects=allProjects||[];fill('documentYear',[...new Set(projects.map(p=>p.initial_programming_year).filter(Boolean))].sort((a,b)=>a-b),'Toutes les années');fill('documentCategory',[...new Set(projects.map(p=>p.category).filter(Boolean))].sort((a,b)=>settingsLabel('project_category',a).localeCompare(settingsLabel('project_category',b),'fr')),'Toutes les catégories');const cat=$('#documentCategory').value;fill('documentSubcategory',[...new Set(projects.filter(p=>!cat||p.category===cat).map(p=>p.subcategory).filter(Boolean))].sort(),'Toutes les sous-catégories');
