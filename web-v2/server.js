@@ -18,6 +18,7 @@ app.use('/vendor/leaflet-draw',express.static(path.join(__dirname,'node_modules/
 const documentRoot=path.resolve(__dirname,process.env.DOCUMENT_STORAGE_DIR||'storage/documents');
 fs.mkdirSync(documentRoot,{recursive:true});
 const documentUpload=multer({storage:multer.diskStorage({destination:(_req,_file,cb)=>cb(null,documentRoot),filename:(_req,file,cb)=>cb(null,randomUUID()+path.extname(file.originalname).toLowerCase())}),limits:{fileSize:20*1024*1024,files:1},fileFilter:(_req,file,cb)=>{const ext=path.extname(file.originalname).toLowerCase(),ok=(ext==='.pdf'&&file.mimetype==='application/pdf')||(['.jpg','.jpeg'].includes(ext)&&file.mimetype==='image/jpeg')||(ext==='.png'&&file.mimetype==='image/png');cb(ok?null:new Error('Format refusé. Formats autorisés : PDF, JPG, PNG.'),ok);}});
+const followupUpload=multer({storage:multer.diskStorage({destination:(_req,_file,cb)=>cb(null,documentRoot),filename:(_req,file,cb)=>cb(null,randomUUID()+path.extname(file.originalname).toLowerCase())}),limits:{fileSize:20*1024*1024,files:10},fileFilter:(_req,file,cb)=>{const ext=path.extname(file.originalname).toLowerCase(),ok=(ext==='.pdf'&&file.mimetype==='application/pdf')||(['.jpg','.jpeg'].includes(ext)&&file.mimetype==='image/jpeg')||(ext==='.png'&&file.mimetype==='image/png')||(ext==='.webp'&&file.mimetype==='image/webp');cb(ok?null:new Error('Format refusé. Formats autorisés : PDF, JPG, PNG, WEBP.'),ok);}});
 function normalizeUploadedFilename(value){
  const name=String(value||'');
  if(!name)return name;
@@ -27,6 +28,7 @@ function normalizeUploadedFilename(value){
  const looksMojibake=/(?:Ã.|Â.|Ø.|Ù.|Ð.|Ñ.)/.test(name);
  return hasArabic&&!sourceHasArabic||looksMojibake&&hasArabic?decoded:name;
 }
+async function validFollowupDocumentSignature(file){const h=await fsp.open(file.path,'r');try{const b=Buffer.alloc(12);await h.read(b,0,12,0);const ext=path.extname(file.originalname).toLowerCase();return ext==='.pdf'?b.subarray(0,5).toString()==='%PDF-':(['.jpg','.jpeg'].includes(ext)?b[0]===0xff&&b[1]===0xd8&&b[2]===0xff:ext==='.png'?b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):ext==='.webp'?b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP':false);}finally{await h.close();}}
 async function validDocumentSignature(file){const h=await fsp.open(file.path,'r');try{const b=Buffer.alloc(8);await h.read(b,0,8,0);const ext=path.extname(file.originalname).toLowerCase();return ext==='.pdf'?b.subarray(0,5).toString()==='%PDF-':(['.jpg','.jpeg'].includes(ext)?b[0]===0xff&&b[1]===0xd8&&b[2]===0xff:ext==='.png'?b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):false);}finally{await h.close();}}
 function isoDate(value){
  if(!value)return null;
@@ -119,7 +121,7 @@ app.get('/api/projects/:id',authRequired,async(req,res)=>{try{
   pool.query("SELECT pr.id,pr.responsibility_role,pr.user_id,u.display_name,u.username,pr.assigned_at FROM project_responsibilities pr JOIN app_users u ON u.id=pr.user_id WHERE pr.project_id=$1 AND pr.active=TRUE ORDER BY CASE pr.responsibility_role WHEN 'principal' THEN 0 ELSE 1 END,pr.responsibility_role,u.display_name",[p.id]),
   pool.query("SELECT h.id,h.event_type,h.summary,h.before_data,h.after_data,h.created_at,u.display_name FROM project_history h LEFT JOIN app_users u ON u.id=h.user_id WHERE h.project_id=$1 ORDER BY h.created_at DESC LIMIT 100",[p.id]),
   pool.query("SELECT p.id,p.payment_date,p.amount,p.payment_reference,p.document_type,p.observation,COALESCE((SELECT json_agg(json_build_object('id',d.id,'original_filename',d.original_filename,'mime_type',d.mime_type)) FROM project_payment_documents d WHERE d.payment_id=p.id),'[]'::json) AS documents FROM project_payments p WHERE p.project_id=$1 ORDER BY p.payment_date DESC,p.id DESC",[p.id]),
-  pool.query("SELECT id,followup_date,physical_progress,consumed_credits,current_stage,operational_status,blocked_date,blockage_reason,corrective_action,planned_resumption_date,observations FROM project_followups WHERE project_id=$1 ORDER BY followup_date DESC,id DESC",[p.id]),
+  pool.query("SELECT f.id,f.followup_date,f.physical_progress,f.consumed_credits,f.current_stage,f.operational_status,f.blocked_date,f.blockage_reason,f.corrective_action,f.planned_resumption_date,f.observations,COALESCE((SELECT json_agg(json_build_object('id',d.id,'original_filename',d.original_filename,'mime_type',d.mime_type,'file_size',d.file_size) ORDER BY d.created_at,d.id) FROM project_followup_documents d WHERE d.followup_id=f.id),'[]'::json) AS documents FROM project_followups f WHERE f.project_id=$1 ORDER BY f.followup_date DESC,f.id DESC",[p.id]),
   pool.query("SELECT d.id,d.section,d.document_type,d.title,d.reference_number,d.document_date,d.original_filename,d.mime_type,d.file_size,d.created_at,u.display_name uploaded_by FROM project_documents d LEFT JOIN app_users u ON u.id=d.uploaded_by WHERE d.project_id=$1 AND ($2 IN ('admin','viewer') OR d.section=$2) ORDER BY d.document_date DESC NULLS LAST,d.created_at DESC",[p.id,req.user.role])
  ]);
  payments.rows.forEach(payment=>{payment.documents=(payment.documents||[]).map(doc=>({...doc,original_filename:normalizeUploadedFilename(doc.original_filename)}));});documents.rows.forEach(doc=>{doc.original_filename=normalizeUploadedFilename(doc.original_filename);});const lastPayment=payments.rows.reduce((d,x)=>!d||String(x.payment_date)>String(d)?x.payment_date:d,null);res.json({...p,...closeoutInfo({...p,last_payment_date:lastPayment}),final_payment_date:String(p.procedure_type||p.legacy_payload?.type_procedure||'').toLowerCase().includes('consult')?(lastPayment||p.final_payment_date): (p.final_payment_date||lastPayment),provisional_balance_raw:Number(p.updated_cost||0)-(payments.rowCount?payments.rows.reduce((a,x)=>a+Number(x.amount||0),0):Number(p.legacy_consumed_credits||0)),responsibilities:r.rows,history:h.rows,payments:payments.rows,followups:followups.rows,documents:documents.rows,payments_total:payments.rows.reduce((a,x)=>a+Number(x.amount||0),0),has_payment_history:payments.rowCount>0});
@@ -220,6 +222,36 @@ app.post('/api/projects/:id/followups',authRequired,allow('admin','technical'),a
   await c.query('ROLLBACK');console.error(e);
   res.status(500).json({error:'Enregistrement du suivi impossible.'});
  }finally{c.release();}
+});
+
+app.post('/api/projects/:id/followups/:followupId/documents',authRequired,allow('admin','technical'),(req,res,next)=>followupUpload.array('files',10)(req,res,e=>{if(e){for(const file of req.files||[])fsp.unlink(file.path).catch(()=>{});return res.status(e instanceof multer.MulterError?413:400).json({error:e.message||'Téléversement impossible.'});}next();}),async(req,res)=>{
+ const files=req.files||[];if(!files.length)return res.status(400).json({error:'Sélectionnez au moins un PV ou une photographie.'});
+ const c=await pool.connect();const saved=[];
+ try{
+  await c.query('BEGIN');
+  const followup=await c.query('SELECT f.id,f.project_id,f.followup_date,p.project_code FROM project_followups f JOIN projects p ON p.id=f.project_id WHERE f.id=$1 AND (f.project_id::text=$2 OR p.project_code=$2) FOR UPDATE OF f',[req.params.followupId,req.params.id]);
+  if(!followup.rowCount){await c.query('ROLLBACK');for(const file of files)await fsp.unlink(file.path).catch(()=>{});return res.status(404).json({error:'Suivi introuvable pour ce projet.'});}
+  for(const file of files){
+   if(!(await validFollowupDocumentSignature(file))){throw Object.assign(new Error('Le contenu du fichier '+file.originalname+' ne correspond pas à son format déclaré.'),{statusCode:400});}
+   const q=await c.query('INSERT INTO project_followup_documents(followup_id,original_filename,stored_filename,mime_type,file_size,uploaded_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,original_filename,mime_type,file_size,created_at',[followup.rows[0].id,normalizeUploadedFilename(file.originalname),file.filename,file.mimetype,file.size,req.user.id]);
+   saved.push(q.rows[0]);
+   await c.query("INSERT INTO project_history(project_id,user_id,event_type,summary,after_data) VALUES($1,$2,'followup_document_uploaded',$3,$4)",[followup.rows[0].project_id,req.user.id,'Pièce jointe ajoutée au suivi du '+followup.rows[0].followup_date+' : '+normalizeUploadedFilename(file.originalname),JSON.stringify({followup_id:followup.rows[0].id,document_id:q.rows[0].id,original_filename:normalizeUploadedFilename(file.originalname),mime_type:file.mimetype})]);
+  }
+  await c.query("INSERT INTO audit_logs(user_id,action,entity_type,entity_id,details) VALUES($1,'upload','followup_documents',$2,$3)",[req.user.id,String(followup.rows[0].id),JSON.stringify({project_id:followup.rows[0].project_id,files:saved})]);
+  await c.query('COMMIT');res.status(201).json({documents:saved});
+ }catch(e){await c.query('ROLLBACK').catch(()=>{});for(const file of files)await fsp.unlink(file.path).catch(()=>{});console.error('Pièces jointes du suivi impossibles:',e);res.status(e.statusCode||500).json({error:e.message||'Enregistrement des pièces jointes impossible.'});}
+ finally{c.release();}
+});
+app.get('/api/projects/:id/followups/:followupId/documents/:documentId/download',authRequired,async(req,res)=>{
+ try{
+  const q=await pool.query('SELECT d.*,f.followup_date,p.project_code FROM project_followup_documents d JOIN project_followups f ON f.id=d.followup_id JOIN projects p ON p.id=f.project_id WHERE d.id=$1 AND f.id=$2 AND (f.project_id::text=$3 OR p.project_code=$3)',[req.params.documentId,req.params.followupId,req.params.id]);
+  if(!q.rowCount)return res.status(404).json({error:'Pièce jointe introuvable.'});
+  const d=q.rows[0];if(!['admin','viewer','technical'].includes(req.user.role))return res.status(403).json({error:'Accès refusé.'});
+  const filePath=path.join(documentRoot,d.stored_filename);if(!fs.existsSync(filePath))return res.status(404).json({error:'Fichier absent du stockage. Vérifiez la sauvegarde des documents.'});
+  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','private, no-store');
+  if(req.query.inline==='1'&&['application/pdf','image/jpeg','image/png','image/webp'].includes(d.mime_type)){res.setHeader('Content-Type',d.mime_type);res.setHeader('Content-Security-Policy',"frame-ancestors 'self'");res.setHeader('Content-Disposition',"inline; filename*=UTF-8''"+encodeURIComponent(d.original_filename));return res.sendFile(filePath);}
+  res.download(filePath,d.original_filename);
+ }catch(e){console.error('Téléchargement pièce jointe du suivi:',e);res.status(500).json({error:'Téléchargement impossible.'});}
 });
 app.post('/api/projects/:id/payments',authRequired,allow('admin','finance'),async(req,res)=>{const b=req.body||{},amount=Number(b.amount);if(!Number.isFinite(amount)||amount<=0||!b.payment_date)return res.status(400).json({error:'Date et montant positif obligatoires.'});const c=await pool.connect();try{await c.query('BEGIN');const p=await c.query('SELECT id FROM projects WHERE id=$1 FOR UPDATE',[req.params.id]);if(!p.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'Projet introuvable.'});}const q=await c.query('INSERT INTO project_payments(project_id,payment_date,amount,payment_reference,document_type,observation) VALUES($1,$2,$3,$4,$5,$6) RETURNING *',[req.params.id,b.payment_date,amount,b.payment_reference||null,b.document_type||null,b.observation||null]);const paymentSummary='Paiement ajouté : '+amount.toFixed(3)+' DT, le '+b.payment_date+(b.payment_reference?' · Réf. '+b.payment_reference:'');await c.query("INSERT INTO project_history(project_id,user_id,event_type,summary,after_data) VALUES($1,$2,'payment_added',$3,$4)",[req.params.id,req.user.id,paymentSummary,JSON.stringify(q.rows[0])]);await c.query('COMMIT');res.status(201).json(q.rows[0]);}catch(e){await c.query('ROLLBACK');console.error(e);res.status(500).json({error:'Enregistrement du paiement impossible.'});}finally{c.release();}});
 
