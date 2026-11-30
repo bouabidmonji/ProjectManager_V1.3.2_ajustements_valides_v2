@@ -59,6 +59,10 @@ CREATE TABLE IF NOT EXISTS reallocation_allocations (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE reallocation_allocations ADD COLUMN IF NOT EXISTS funder_name varchar(200);
+ALTER TABLE reallocation_allocations ADD COLUMN IF NOT EXISTS funder_consent_reference varchar(160);
+ALTER TABLE reallocation_allocations ADD COLUMN IF NOT EXISTS funder_consent_date date;
+
 CREATE INDEX IF NOT EXISTS idx_residual_sources_status_type ON project_residual_sources(source_type,status);
 CREATE INDEX IF NOT EXISTS idx_reallocation_allocations_source ON reallocation_allocations(source_id);
 CREATE INDEX IF NOT EXISTS idx_reallocation_allocations_beneficiary ON reallocation_allocations(beneficiary_project_id);
