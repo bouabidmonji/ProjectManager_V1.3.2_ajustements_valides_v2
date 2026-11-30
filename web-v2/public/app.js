@@ -242,7 +242,7 @@ function renderInvestmentFamilies(rows=allProjects,root=document){
   const active=mode==='all'?series.slice(0,3):mode==='infrastructure'?series.slice(3):series.filter(x=>x.key===mode);
   const data=active.map(item=>({item,values:years.map(year=>valuesFor(item,year))}));
   const maxValue=Math.max(1,...data.flatMap(x=>x.values));
-  const w=Math.max(680,years.length*125+140),h=360,l=105,r=35,t=30,b=62,pw=w-l-r,ph=h-t-b;
+  const w=Math.max(680,years.length*125+140),h=310,l=105,r=35,t=25,b=48,pw=w-l-r,ph=h-t-b;
   const xAt=i=>l+(years.length===1?pw/2:i*pw/(years.length-1));
   const yAt=value=>t+ph-(value/maxValue)*ph;
   const grid=[0,.25,.5,.75,1].map(f=>{const value=maxValue*f,y=yAt(value);return '<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" class="chart-grid"/><text x="'+(l-10)+'" y="'+(y+4)+'" text-anchor="end" class="axis-label">'+money(value).replace(' DT','')+'</text>';}).join('');
