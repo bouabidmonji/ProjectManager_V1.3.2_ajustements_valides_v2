@@ -168,8 +168,8 @@ function investmentFamilyLabel(value){return ({infrastructure:'Infrastructure',e
 function investmentCategoryLabel(value){return ({roads:'Routes',public_lighting:'Éclairage public',sanitation:'Assainissement',drinking_water:'Eau potable'}[value]||value||'Non classé');}
 function renderInvestmentFamilies(rows=dashboardSubset,root=document){
  const host=root.querySelector('#allocationTrendChart');if(!host)return;
- const defs=[{key:'infrastructure',label:'Infrastructure',children:['roads','public_lighting','sanitation','drinking_water']},{key:'embellishment',label:'Embellissement',children:[]},{key:'material',label:'Matériel',children:[]}];
- const total=sum(rows,'updated_cost'),max=Math.max(1,...defs.map(d=>sum(rows.filter(p=>p.investment_family===d.key),'updated_cost')));
+ const defs=[{key:'infrastructure',label:'Infrastructure',children:['roads','public_lighting','sanitation','drinking_water']},{key:'embellishment',label:'Embellissement',children:[]},{key:'material',label:'Acquisition de matériel de propreté',children:[]}];
+ const total=sum(rows.filter(p=>['infrastructure','embellishment','material'].includes(p.investment_family)),'updated_cost'),max=Math.max(1,...defs.map(d=>sum(rows.filter(p=>p.investment_family===d.key),'updated_cost')));
  const cards=defs.map(d=>{
   const items=rows.filter(p=>p.investment_family===d.key),amount=sum(items,'updated_cost'),share=total?amount/total*100:0;
   const title=d.label+' · '+money(amount)+' · '+pct(share)+' du total · '+items.length+' projet(s)';
@@ -178,7 +178,6 @@ function renderInvestmentFamilies(rows=dashboardSubset,root=document){
  }).join('');
  host.innerHTML='<div class="investment-family-grid">'+cards+'</div>';
  host.querySelectorAll('[data-investment-family]').forEach(el=>el.addEventListener('click',()=>showInvestmentDetail(rows,{family:el.dataset.investmentFamily,category:el.dataset.investmentCategory||null})));
- const unclassified=host.querySelector('[data-investment-unclassified]');if(unclassified)unclassified.addEventListener('click',()=>showInvestmentDetail(rows,{unclassified:true}));
 }
 function showInvestmentDetail(rows,filter){
  const items=filter.unclassified?rows.filter(p=>!['infrastructure','embellishment','material'].includes(p.investment_family)||(p.investment_family==='infrastructure'&&!['roads','public_lighting','sanitation','drinking_water'].includes(p.investment_category))):rows.filter(p=>p.investment_family===filter.family&&(!filter.category||p.investment_category===filter.category));
