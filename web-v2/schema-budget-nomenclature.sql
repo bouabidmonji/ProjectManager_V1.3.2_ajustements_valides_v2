@@ -148,8 +148,7 @@ AND c.metadata->>'budget_level'='chapter' AND c.is_active=true
 LEFT JOIN app_settings sc
  ON sc.group_key='project_subcategory' AND sc.code=p.subcategory
 AND sc.parent_id=c.id AND sc.metadata->>'budget_level'='paragraph' AND sc.is_active=true
-WHERE NULLIF(trim(p.category),'') IS NOT NULL
-  AND (c.id IS NULL OR (NULLIF(trim(p.subcategory),'') IS NOT NULL AND sc.id IS NULL))
+WHERE c.id IS NULL OR (NULLIF(trim(p.subcategory),'') IS NOT NULL AND sc.id IS NULL)
 GROUP BY p.category,p.subcategory
 ORDER BY COUNT(*) DESC,p.category,p.subcategory;
 
