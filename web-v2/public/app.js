@@ -165,63 +165,104 @@ function showLowConsumptionProjects(year,rows,threshold=25,root=document){
  host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
 }
 function investmentFamilyLabel(value){return ({infrastructure:'Infrastructure',embellishment:'Embellissement',material:'Acquisition de matériel de propreté'}[value]||'Non classé');}
-function investmentCategoryLabel(value){return ({roads:'Routes',public_lighting:'Éclairage public',sanitation:'Assainissement',drinking_water:'Eau potable'}[value]||value||'Non classé');}
+function investmentCategoryLabel(value){return ({roads:'Routes et pistes',public_lighting:'Éclairage public',sanitation:'Assainissement',drinking_water:'Eau potable'}[value]||value||'Non classé');}
+function investmentTextKey(value){
+ return String(value??'').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9./]+/g,' ').trim();
+}
+function investmentClassification(project){
+ const families=['infrastructure','embellishment','material'];
+ const categories=['roads','public_lighting','sanitation','drinking_water'];
+ let family=String(project.investment_family||'').trim().toLowerCase();
+ let category=String(project.investment_category||'').trim().toLowerCase();
+ const chapter=investmentTextKey(project.category),paragraph=investmentTextKey(project.subcategory);
+ const chapterMap={
+  '06.610':['infrastructure','public_lighting'],'eclairage':['infrastructure','public_lighting'],'eclairage public':['infrastructure','public_lighting'],
+  '06.611':['infrastructure','drinking_water'],'eau potable':['infrastructure','drinking_water'],
+  '06.612':['infrastructure','sanitation'],'assainissement':['infrastructure','sanitation'],
+  '06.613':['infrastructure','roads'],'routes et pistes':['infrastructure','roads'],'routes':['infrastructure','roads'],
+  '06.614':['embellishment',null],'06.615':['embellishment',null],
+  'travaux d amenagement et d embellissement':['embellishment',null],'espaces verts et entrees des villes':['embellishment',null]
+ };
+ const inferred=chapterMap[chapter];
+ if((!families.includes(family)||family==='infrastructure'&&!categories.includes(category))&&inferred){
+  if(!families.includes(family))family=inferred[0];
+  if(family==='infrastructure'&&!categories.includes(category))category=inferred[1]||'';
+ }
+ if(!families.includes(family)&&['06.606/01','06.606 01','acquisition de materiel de proprete et de voirie'].includes(paragraph)){
+  family='material';category='';
+ }
+ if(!families.includes(family)){
+  if(['routes et pistes','routes'].includes(chapter)){family='infrastructure';category='roads';}
+  else if(chapter==='eau potable'){family='infrastructure';category='drinking_water';}
+  else if(chapter==='assainissement'){family='infrastructure';category='sanitation';}
+  else if(['eclairage','eclairage public'].includes(chapter)){family='infrastructure';category='public_lighting';}
+ }
+ if(family==='infrastructure'&&!categories.includes(category))return {family:null,category:null};
+ if(family!=='infrastructure')category=null;
+ return {family:families.includes(family)?family:null,category};
+}
+function investmentAmount(rows){
+ return rows.reduce((total,p)=>{const value=Number(String(p.updated_cost??0).replace(',','.'));return total+(Number.isFinite(value)?value:0);},0);
+}
 function renderInvestmentFamilies(rows=allProjects,root=document){
  const host=root.querySelector('#allocationTrendChart');if(!host)return;
  const defs=[
-  {key:'infrastructure',label:'Infrastructure',children:['roads','public_lighting','sanitation','drinking_water']},
+  {key:'infrastructure',label:'Infrastructure',children:['roads','drinking_water','sanitation','public_lighting']},
   {key:'embellishment',label:'Embellissement',children:[]},
   {key:'material',label:'Acquisition de matériel de propreté',children:[]}
  ];
- const known=rows.filter(p=>defs.some(d=>d.key===p.investment_family));
- const unknown=rows.filter(p=>!defs.some(d=>d.key===p.investment_family)||(p.investment_family==='infrastructure'&&!['roads','public_lighting','sanitation','drinking_water'].includes(p.investment_category)));
- const total=sum(known,'updated_cost'),max=Math.max(1,...defs.map(d=>sum(rows.filter(p=>p.investment_family===d.key),'updated_cost')));
+ const classified=rows.map(project=>({project,...investmentClassification(project)}));
+ const unknown=classified.filter(x=>!x.family);
+ const known=classified.filter(x=>x.family);
+ const total=investmentAmount(known.map(x=>x.project));
+ const max=Math.max(1,...defs.map(d=>investmentAmount(known.filter(x=>x.family===d.key).map(x=>x.project))));
  const cards=defs.map(d=>{
-  const items=rows.filter(p=>p.investment_family===d.key),amount=sum(items,'updated_cost'),share=total?amount/total*100:0;
+  const entries=known.filter(x=>x.family===d.key),items=entries.map(x=>x.project),amount=investmentAmount(items),share=total?amount/total*100:0;
   const children=d.children.map(key=>{
-   const subset=items.filter(p=>p.investment_category===key),value=sum(subset,'updated_cost'),part=amount?value/amount*100:0;
+   const subset=entries.filter(x=>x.category===key).map(x=>x.project),value=investmentAmount(subset),part=amount?value/amount*100:0;
    return '<button type="button" class="investment-category-row" data-investment-family="infrastructure" data-investment-category="'+key+'" title="'+esc(investmentCategoryLabel(key)+' · '+money(value)+' · '+pct(part)+' de l’infrastructure · '+subset.length+' projet(s)')+'"><span>'+investmentCategoryLabel(key)+'</span><span class="investment-bar"><i style="width:'+Math.min(100,part)+'%"></i></span><b>'+money(value)+'</b></button>';
   }).join('');
   return '<section class="investment-family-card"><button type="button" class="investment-family-total" data-investment-family="'+d.key+'" title="'+esc(d.label+' · '+money(amount)+' · '+pct(share)+' du total · '+items.length+' projet(s)')+'"><span><b>'+d.label+'</b><small>'+items.length+' projet(s)</small></span><strong>'+money(amount)+'</strong><span class="investment-family-bar"><i style="width:'+Math.min(100,amount/max*100)+'%"></i></span></button>'+(children?'<div class="investment-category-list">'+children+'</div>':'')+'</section>';
  }).join('');
  const years=[...new Set(rows.map(p=>Number(p.initial_programming_year)).filter(y=>Number.isFinite(y)&&y>0))].sort((a,b)=>a-b);
  const series=[
-  {key:'roads',label:'Routes et pistes',family:'infrastructure',category:'roads'},
-  {key:'drinking_water',label:'Eau potable',family:'infrastructure',category:'drinking_water'},
-  {key:'sanitation',label:'Assainissement',family:'infrastructure',category:'sanitation'},
-  {key:'public_lighting',label:'Éclairage public',family:'infrastructure',category:'public_lighting'},
-  {key:'embellishment',label:'Embellissement',family:'embellishment'},
-  {key:'material',label:'Acquisition de matériel de propreté',family:'material'}
+  {label:'Routes et pistes',family:'infrastructure',category:'roads'},
+  {label:'Eau potable',family:'infrastructure',category:'drinking_water'},
+  {label:'Assainissement',family:'infrastructure',category:'sanitation'},
+  {label:'Éclairage public',family:'infrastructure',category:'public_lighting'},
+  {label:'Embellissement',family:'embellishment'},
+  {label:'Acquisition de matériel de propreté',family:'material'}
  ];
  const yearly=years.map(year=>{
-  const values=series.map(item=>sum(rows.filter(p=>Number(p.initial_programming_year)===year&&p.investment_family===item.family&&(item.category? p.investment_category===item.category:true)),'updated_cost'));
-  const infra=values.slice(0,4).reduce((a,b)=>a+b,0);
-  return {year,values,infra,total:values.reduce((a,b)=>a+b,0)};
+  const inYear=known.filter(x=>Number(x.project.initial_programming_year)===year);
+  const values=series.map(item=>investmentAmount(inYear.filter(x=>x.family===item.family&&(!item.category||x.category===item.category)).map(x=>x.project)));
+  return {year,values,total:values.reduce((a,b)=>a+b,0)};
  });
  let chart='';
  if(years.length){
-  const w=Math.max(680,years.length*115+150),h=350,l=92,r=28,t=28,b=68,pw=w-l-r,ph=h-t-b;
+  const w=Math.max(680,years.length*115+150),h=350,l=100,r=28,t=28,b=68,pw=w-l-r,ph=h-t-b;
   const maxYear=Math.max(1,...yearly.map(x=>x.total)),colors=['#2676a5','#4b9aaf','#7e9b42','#8b78bd','#e59b45','#d46c72'];
   const barW=Math.min(58,pw/years.length*.52),xAt=i=>l+(years.length===1?pw/2:i*pw/(years.length-1));
   const grid=[0,.25,.5,.75,1].map(f=>{const y=t+ph-f*ph;return '<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" class="chart-grid"/><text x="'+(l-10)+'" y="'+(y+4)+'" text-anchor="end" class="axis-label">'+money(maxYear*f).replace(' DT','')+'</text>';}).join('');
   const bars=yearly.map((row,i)=>{
    let y=t+ph;
    const rects=row.values.map((value,j)=>{const bh=value/maxYear*ph;y-=bh;return '<rect x="'+(xAt(i)-barW/2)+'" y="'+y+'" width="'+barW+'" height="'+Math.max(0,bh)+'" fill="'+colors[j]+'" rx="2"><title>'+esc(series[j].label)+' · '+row.year+' · '+money(value)+'</title></rect>';}).join('');
-   return '<g>'+rects+'<text x="'+xAt(i)+'" y="'+(h-40)+'" text-anchor="middle" class="axis-label">'+row.year+'</text><text x="'+xAt(i)+'" y="'+(Math.max(t+12,y-8))+'" text-anchor="middle" class="point-label">'+money(row.total)+'</text><rect x="'+(xAt(i)-barW/2-5)+'" y="'+t+'" width="'+(barW+10)+'" height="'+ph+'" fill="transparent" data-investment-year="'+row.year+'" tabindex="0" style="cursor:pointer"><title>'+row.year+' · Infrastructure : '+money(row.infra)+' · Total : '+money(row.total)+'</title></rect></g>';
+   return '<g>'+rects+'<text x="'+xAt(i)+'" y="'+(h-40)+'" text-anchor="middle" class="axis-label">'+row.year+'</text><text x="'+xAt(i)+'" y="'+(Math.max(t+12,y-8))+'" text-anchor="middle" class="point-label">'+money(row.total)+'</text><rect x="'+(xAt(i)-barW/2-5)+'" y="'+t+'" width="'+(barW+10)+'" height="'+ph+'" fill="transparent" data-investment-year="'+row.year+'" tabindex="0" style="cursor:pointer"><title>'+row.year+' · Total : '+money(row.total)+'</title></rect></g>';
   }).join('');
   const legend=series.map((item,i)=>'<span><i style="background:'+colors[i]+'"></i>'+esc(item.label)+'</span>').join('');
-  chart='<div class="trend-legend">'+legend+'</div><div class="svg-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="trend-svg" role="img" aria-label="Évolution annuelle des crédits actualisés par famille et catégorie">'+grid+bars+'</svg></div><p class="chart-hint">Colonnes empilées : crédits actualisés par année de programmation. Infrastructure correspond au cumul de ses quatre catégories.</p>';
+  chart='<div class="trend-legend">'+legend+'</div><div class="svg-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="trend-svg" role="img" aria-label="Évolution annuelle des crédits actualisés par famille et catégorie">'+grid+bars+'</svg></div><p class="chart-hint">Colonnes empilées par année de programmation · Crédits actualisés · Infrastructure détaillée en quatre catégories</p>';
  }else chart='<p class="muted">Aucune année de programmation renseignée pour afficher l’évolution annuelle.</p>';
- const missing=unknown.length?'<button type="button" class="investment-unclassified" data-investment-unclassified="1">'+unknown.length+' projet(s) sans classification complète · '+money(sum(unknown,'updated_cost'))+' — à classer pour intégrer les montants au graphique</button>':'';
- host.innerHTML='<div class="investment-family-grid">'+cards+'</div>'+chart+missing;
+ const missing=unknown.length?'<button type="button" class="investment-unclassified" data-investment-unclassified="1">'+unknown.length+' projet(s) sans classification exploitable · '+money(investmentAmount(unknown.map(x=>x.project)))+' de crédits actualisés</button>':'';
+ const classifiedHint='<p class="chart-hint">'+known.length+' projet(s) pris en compte · '+money(total)+' de crédits actualisés · '+years.length+' année(s) de programmation</p>';
+ host.innerHTML='<div class="investment-family-grid">'+cards+'</div>'+chart+classifiedHint+missing;
  host.querySelectorAll('[data-investment-family]').forEach(el=>el.addEventListener('click',()=>showInvestmentDetail(rows,{family:el.dataset.investmentFamily,category:el.dataset.investmentCategory||null})));
  const unclassified=host.querySelector('[data-investment-unclassified]');if(unclassified)unclassified.addEventListener('click',()=>showInvestmentDetail(rows,{unclassified:true}));
 }
-
 function showInvestmentDetail(rows,filter){
- const items=filter.unclassified?rows.filter(p=>!['infrastructure','embellishment','material'].includes(p.investment_family)||(p.investment_family==='infrastructure'&&!['roads','public_lighting','sanitation','drinking_water'].includes(p.investment_category))):rows.filter(p=>p.investment_family===filter.family&&(!filter.category||p.investment_category===filter.category));
- const label=filter.unclassified?'Projets à classer':filter.category?investmentCategoryLabel(filter.category):investmentFamilyLabel(filter.family),host=$('#trendDetail');if(!host)return;
- host.innerHTML='<div class="detail-title"><div><b>'+esc(label)+'</b><small>'+items.length+' projet(s) · Crédits actualisés : '+money(sum(items,'updated_cost'))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>'<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(p.title)+'<small>'+esc(investmentFamilyLabel(p.investment_family)+(p.investment_category?' · '+investmentCategoryLabel(p.investment_category):''))+' · '+money(p.updated_cost)+'</small></button>').join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
+ const classified=rows.map(project=>({project,...investmentClassification(project)}));
+ const selected=filter.unclassified?classified.filter(x=>!x.family):classified.filter(x=>x.family===filter.family&&(!filter.category||x.category===filter.category));
+ const items=selected.map(x=>x.project),label=filter.unclassified?'Projets à classer':filter.category?investmentCategoryLabel(filter.category):investmentFamilyLabel(filter.family),host=$('#trendDetail');if(!host)return;
+ host.innerHTML='<div class="detail-title"><div><b>'+esc(label)+'</b><small>'+items.length+' projet(s) · Crédits actualisés : '+money(investmentAmount(items))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>{const c=investmentClassification(p);return '<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(p.title)+'<small>'+esc(investmentFamilyLabel(c.family)+(c.category?' · '+investmentCategoryLabel(c.category):''))+' · '+money(p.updated_cost)+'</small></button>';}).join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
  host.classList.remove('hidden');host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
 }
 function budgetChapterLabel(code){return code==='__unclassified__'?'Chapitre non renseigné':settingsLabel('project_category',code);}
