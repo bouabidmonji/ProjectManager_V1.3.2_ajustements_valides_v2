@@ -188,7 +188,7 @@ function investmentClassification(project){
   if(!families.includes(family))family=inferred[0];
   if(family==='infrastructure'&&!categories.includes(category))category=inferred[1]||'';
  }
- if(!families.includes(family)&&['06.606/01','06.606 01','acquisition de materiel de proprete et de voirie'].includes(paragraph)){
+ if(!families.includes(family)&&(chapter==='06.606'&&['01','06.606/01','06.606 01'].includes(paragraph)||['06.606/01','06.606 01','acquisition de materiel de proprete et de voirie'].includes(paragraph))){
   family='material';category='';
  }
  if(!families.includes(family)){
