@@ -39,3 +39,11 @@ Si un projet comporte un montant dans « Autres sources » et que son origine re
 - Les projets ayant des montants dans « Autres sources » doivent être qualifiés dans leur fiche financière avant toute réaffectation.
 - Les migrations doivent être exécutées et testées sur une copie de la base avant la base opérationnelle.
 - Aucun script SQL n'a été exécuté sur la base municipale dans le cadre de ce commit.
+
+## Classification analytique des investissements
+Exécuter également `schema-investment-classification.sql` après sauvegarde de PostgreSQL.
+Cette migration ajoute deux champs indépendants de la nomenclature budgétaire :
+- `investment_family` : infrastructure, embellissement ou matériel ;
+- `investment_category` : routes, éclairage public, assainissement ou eau potable, uniquement pour Infrastructure.
+
+Aucune classification n'est attribuée automatiquement aux projets existants. Ils restent visibles dans la ligne « Projets à classer » du graphique, avec leur montant actualisé, jusqu'à leur qualification manuelle dans la fiche projet. La classification peut être renseignée par les profils administrateur et service technique.
