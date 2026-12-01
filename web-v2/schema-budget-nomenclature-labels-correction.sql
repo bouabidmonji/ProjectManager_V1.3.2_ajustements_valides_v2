@@ -4,19 +4,19 @@ BEGIN;
 
 UPDATE app_settings
 SET label_fr='Travaux d’aménagement et de réhabilitation',
-    label_ar='أشغال التهيئة وإعادة التأهيل',
+    label_ar='أشغال التهيئة والتهذيب',
     updated_at=now()
 WHERE group_key='project_category' AND code='06.614';
 
 UPDATE app_settings
 SET label_fr='Études des plans d’aménagement urbain',
-    label_ar='دراسة مخططات التهيئة العمرانية',
+    label_ar='دراسة أمثلة التهيئة العمرانية',
     updated_at=now()
 WHERE group_key='project_subcategory' AND code='06.600/01';
 
 UPDATE app_settings
 SET label_fr='Installation de régulateurs de tension',
-    label_ar='تركيز معدلات التوتر الكهربائي',
+    label_ar='تركيز معدلات الجهد الكهربائي',
     updated_at=now()
 WHERE group_key='project_subcategory' AND code='06.610/02';
 
