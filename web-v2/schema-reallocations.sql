@@ -3,7 +3,18 @@
 
 ALTER TABLE projects
   ADD COLUMN IF NOT EXISTS awarded_amount numeric(15,3),
-  ADD COLUMN IF NOT EXISTS adjudication_residual_used numeric(15,3) NOT NULL DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS adjudication_residual_used numeric(15,3) NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS other_funding_origin text NOT NULL DEFAULT 'unknown',
+  ADD COLUMN IF NOT EXISTS other_funding_provider text;
+
+DO $constraint$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='projects_other_funding_origin_check') THEN
+  ALTER TABLE projects ADD CONSTRAINT projects_other_funding_origin_check
+   CHECK (other_funding_origin IN ('unknown','transferred_fund','other_non_transferred'));
+ END IF;
+END
+$constraint$;
 
 CREATE TABLE IF NOT EXISTS project_residual_sources (
   id bigserial PRIMARY KEY,
@@ -42,8 +53,15 @@ CREATE TABLE IF NOT EXISTS reallocation_allocations (
   source_id bigint NOT NULL REFERENCES project_residual_sources(id) ON DELETE RESTRICT,
   beneficiary_project_id bigint NOT NULL REFERENCES projects(id) ON DELETE RESTRICT,
   amount numeric(15,3) NOT NULL CHECK (amount > 0),
+  funder_name varchar(200),
+  funder_consent_reference varchar(160),
+  funder_consent_date date,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE reallocation_allocations ADD COLUMN IF NOT EXISTS funder_name varchar(200);
+ALTER TABLE reallocation_allocations ADD COLUMN IF NOT EXISTS funder_consent_reference varchar(160);
+ALTER TABLE reallocation_allocations ADD COLUMN IF NOT EXISTS funder_consent_date date;
 
 CREATE INDEX IF NOT EXISTS idx_residual_sources_status_type ON project_residual_sources(source_type,status);
 CREATE INDEX IF NOT EXISTS idx_reallocation_allocations_source ON reallocation_allocations(source_id);
@@ -51,4 +69,16 @@ CREATE INDEX IF NOT EXISTS idx_reallocation_allocations_beneficiary ON reallocat
 
 COMMENT ON TABLE project_residual_sources IS 'Origine et disponibilité des reliquats après adjudication ou après clôture définitive.';
 COMMENT ON TABLE reallocation_batches IS 'Décisions de réaffectation budgétaire validées par PV du conseil.';
-COMMENT ON TABLE reallocation_allocations IS 'Traçabilité des montants transférés de chaque source vers chaque projet bénéficiaire.';
+COMMENT ON TABLE reallocation_allocations IS 'Traçabilité des montants transférés de chaque source vers chaque projet bénéficiaire, avec consentement du bailleur si fonds transférés.';
+
+
+CREATE TABLE IF NOT EXISTS reallocation_batch_documents (
+ id bigserial PRIMARY KEY,
+ batch_id bigint NOT NULL UNIQUE REFERENCES reallocation_batches(id) ON DELETE CASCADE,
+ original_filename varchar(255) NOT NULL,
+ stored_filename varchar(255) NOT NULL,
+ mime_type varchar(100) NOT NULL,
+ file_size bigint NOT NULL,
+ uploaded_by bigint REFERENCES app_users(id),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
