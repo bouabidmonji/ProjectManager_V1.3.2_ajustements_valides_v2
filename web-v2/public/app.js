@@ -164,8 +164,8 @@ function showLowConsumptionProjects(year,rows,threshold=25,root=document){
  host.classList.remove('hidden');host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');
  host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
 }
-function investmentFamilyLabel(value){return ({infrastructure:'Infrastructure',embellishment:'Embellissement',material:'Acquisition de matériel de propreté'}[value]||'Non classé');}
-function investmentCategoryLabel(value){return ({roads:'Routes et pistes',public_lighting:'Éclairage public',sanitation:'Assainissement',drinking_water:'Eau potable'}[value]||value||'Non classé');}
+function investmentFamilyLabel(value){return settingsLabel('investment_family',value)||({infrastructure:'Infrastructure',embellishment:'Embellissement',material:'Acquisition de matériel de propreté'}[value]||'Non classé');}
+function investmentCategoryLabel(value){return settingsLabel('investment_category',value)||({roads:'Routes et pistes',public_lighting:'Éclairage public',sanitation:'Assainissement',drinking_water:'Eau potable'}[value]||value||'Non classé');}
 function investmentTextKey(value){
  return String(value??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9./]+/g,' ').trim();
 }
