@@ -126,6 +126,34 @@ app.get('/api/projects/:id',authRequired,async(req,res)=>{try{
  ]);
  payments.rows.forEach(payment=>{payment.documents=(payment.documents||[]).map(doc=>({...doc,original_filename:normalizeUploadedFilename(doc.original_filename)}));});documents.rows.forEach(doc=>{doc.original_filename=normalizeUploadedFilename(doc.original_filename);});const lastPayment=payments.rows.reduce((d,x)=>!d||String(x.payment_date)>String(d)?x.payment_date:d,null);res.json({...p,...closeoutInfo({...p,last_payment_date:lastPayment}),final_payment_date:String(p.procedure_type||p.legacy_payload?.type_procedure||'').toLowerCase().includes('consult')?(lastPayment||p.final_payment_date): (p.final_payment_date||lastPayment),provisional_balance_raw:Number(p.updated_cost||0)-(payments.rowCount?payments.rows.reduce((a,x)=>a+Number(x.amount||0),0):Number(p.legacy_consumed_credits||0)),responsibilities:r.rows,history:h.rows,payments:payments.rows,followups:followups.rows,documents:documents.rows,payments_total:payments.rows.reduce((a,x)=>a+Number(x.amount||0),0),has_payment_history:payments.rowCount>0});
  }catch(e){console.error(e);res.status(500).json({error:'Impossible de charger la fiche projet.'});}});
+// Crédits supplémentaires : une ligne par décision, PV du conseil obligatoire.
+app.get('/api/projects/:id/credit-supplements',authRequired,allow('admin','finance','viewer','technical'),async(req,res)=>{try{
+ const p=await pool.query('SELECT id FROM projects WHERE id::text=$1 OR project_code=$1',[req.params.id]);if(!p.rowCount)return res.status(404).json({error:'Projet introuvable.'});
+ const q=await pool.query("SELECT s.id,s.fiscal_year,s.decision_date,s.amount,s.pv_reference,s.pv_original_filename,s.pv_mime_type,s.pv_file_size,s.created_at,u.display_name created_by FROM project_credit_supplements s LEFT JOIN app_users u ON u.id=s.created_by WHERE s.project_id=$1 ORDER BY s.fiscal_year DESC,s.decision_date DESC,s.id DESC",[p.rows[0].id]);
+ const totals={};for(const x of q.rows)totals[x.fiscal_year]=(totals[x.fiscal_year]||0)+Number(x.amount||0);
+ res.json({items:q.rows,totals});
+ }catch(e){console.error('Crédits supplémentaires:',e);res.status(e.code==='42P01'?503:500).json({error:e.code==='42P01'?'Le registre des crédits supplémentaires n’est pas installé. Exécutez web-v2/schema-credit-supplements.sql.':'Chargement des crédits supplémentaires impossible.'});}});
+app.post('/api/projects/:id/credit-supplements',authRequired,allow('admin','finance'),(req,res,next)=>documentUpload.single('pv_file')(req,res,e=>{if(e)return res.status(e instanceof multer.MulterError?413:400).json({error:e.message||'Téléversement du PV impossible.'});next();}),async(req,res)=>{
+ const b=req.body||{},year=Number(b.fiscal_year),amount=Number(b.amount),date=String(b.decision_date||''),reference=String(b.pv_reference||'').trim();
+ if(!req.file)return res.status(400).json({error:'Le PV du conseil est obligatoire pour chaque crédit supplémentaire.'});
+ if(!Number.isInteger(year)||year<2000||year>2200||!Number.isFinite(amount)||amount<=0||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!reference||reference.length>160){await fsp.unlink(req.file.path).catch(()=>{});return res.status(400).json({error:'Exercice, date de décision, montant positif et référence du PV sont obligatoires.'});}
+ const c=await pool.connect();try{
+  if(!(await validDocumentSignature(req.file))){await fsp.unlink(req.file.path).catch(()=>{});return res.status(400).json({error:'Le contenu du fichier ne correspond pas à son format déclaré.'});}
+  await c.query('BEGIN');const p=await c.query('SELECT id,project_code,title FROM projects WHERE id::text=$1 OR project_code=$1 FOR UPDATE',[req.params.id]);
+  if(!p.rowCount){await c.query('ROLLBACK');await fsp.unlink(req.file.path).catch(()=>{});return res.status(404).json({error:'Projet introuvable.'});}
+  const project=p.rows[0],filename=normalizeUploadedFilename(req.file.originalname);
+  const q=await c.query('INSERT INTO project_credit_supplements(project_id,fiscal_year,decision_date,amount,pv_reference,pv_original_filename,pv_stored_filename,pv_mime_type,pv_file_size,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id,fiscal_year,decision_date,amount,pv_reference,pv_original_filename,pv_mime_type,pv_file_size,created_at',[project.id,year,date,amount,reference,filename,req.file.filename,req.file.mimetype,req.file.size,req.user.id]);
+  await c.query("INSERT INTO project_history(project_id,user_id,event_type,summary,after_data) VALUES($1,$2,'credit_supplement_added',$3,$4)",[project.id,req.user.id,'Crédit supplémentaire de '+amount.toFixed(3)+' DT attribué au titre de '+year+' · PV '+reference,JSON.stringify(q.rows[0])]);
+  await c.query("INSERT INTO audit_logs(user_id,action,entity_type,entity_id,details) VALUES($1,'create','project_credit_supplement',$2,$3)",[req.user.id,String(q.rows[0].id),JSON.stringify({project_id:project.id,fiscal_year:year,amount,pv_reference:reference})]);
+  await c.query('COMMIT');res.status(201).json(q.rows[0]);
+ }catch(e){await c.query('ROLLBACK').catch(()=>{});await fsp.unlink(req.file.path).catch(()=>{});console.error('Ajout crédit supplémentaire:',e);res.status(500).json({error:'Enregistrement du crédit supplémentaire impossible.'});}finally{c.release();}
+});
+app.get('/api/projects/:id/credit-supplements/:supplementId/pv',authRequired,allow('admin','finance','viewer','technical'),async(req,res)=>{try{
+ const q=await pool.query('SELECT s.pv_original_filename,s.pv_stored_filename,s.pv_mime_type FROM project_credit_supplements s JOIN projects p ON p.id=s.project_id WHERE s.id=$1 AND (p.id::text=$2 OR p.project_code=$2)',[req.params.supplementId,req.params.id]);
+ if(!q.rowCount)return res.status(404).json({error:'PV introuvable.'});const d=q.rows[0],filePath=path.join(documentRoot,d.pv_stored_filename);
+ if(!fs.existsSync(filePath))return res.status(404).json({error:'Fichier PV absent du stockage.'});
+ res.setHeader('X-Content-Type-Options','nosniff');if(req.query.inline==='1'){res.setHeader('Content-Type',d.pv_mime_type);res.setHeader('Content-Disposition',"inline; filename*=UTF-8''"+encodeURIComponent(d.pv_original_filename));return res.sendFile(filePath);}res.download(filePath,d.pv_original_filename);
+ }catch(e){console.error(e);res.status(500).json({error:'Téléchargement du PV impossible.'});}});
 app.post('/api/projects/:id/documents',authRequired,(req,res,next)=>documentUpload.single('file')(req,res,e=>{if(e)return res.status(e instanceof multer.MulterError?413:400).json({error:e.message||'Téléversement impossible.'});next();}),async(req,res)=>{
  const b=req.body||{},section=String(b.section||''),type=String(b.document_type||''),role=req.user.role;
  const configured=await pool.query('SELECT code FROM app_settings WHERE group_key=$1 AND is_active=true',[section==='technical'?'document_type_technical':'document_type_finance']);const allowedTypes=configured.rows.map(x=>x.code);
