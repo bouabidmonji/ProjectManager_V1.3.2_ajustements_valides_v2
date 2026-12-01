@@ -34,7 +34,7 @@ WITH chapters(code,label_fr,label_ar,sort_order) AS (
  ('06.611','Eau potable','الماء الصالح للشراب',611),
  ('06.612','Assainissement','التطهير',612),
  ('06.613','Routes et pistes','الطرقات والمسالك',613),
- ('06.614','Travaux d’aménagement et d’embellissement','أشغال التهيئة والتهذيب',614),
+ ('06.614','Travaux d’aménagement et de réhabilitation','أشغال التهيئة وإعادة التأهيل',614),
  ('06.615','Espaces verts et entrées des villes','المساحات الخضراء ومداخل المدن',615),
  ('06.616','Équipements collectifs culturels, jeunesse, sport et enfance','بناء التجهيزات الجماعية للثقافة والشباب والرياضة والطفولة وتهيئتها',616),
  ('06.617','Construction et aménagement d’ouvrages à caractère économique','بناء وتهيئة المنشآت ذات الصبغة الاقتصادية',617)
@@ -51,7 +51,7 @@ ON CONFLICT(group_key,code) DO UPDATE SET
 
 WITH paragraphs(chapter_code,code,label_fr,label_ar,sort_order) AS (
  VALUES
- ('06.600','01','Études d’exemples d’aménagement urbain','دراسة أمثلة التهيئة العمرانية',10),
+ ('06.600','01','Études des plans d’aménagement urbain','دراسة مخططات التهيئة العمرانية',10),
  ('06.600','02','Études des plans de circulation','دراسة مخططات المرور',20),
  ('06.600','03','Études informatiques','دراسات الإعلامية',30),
  ('06.600','20','Autres études','دراسات أخرى',200),
@@ -67,7 +67,7 @@ WITH paragraphs(chapter_code,code,label_fr,label_ar,sort_order) AS (
  ('06.606','01','Acquisition de matériel de propreté et de voirie','اقتناء معدات النظافة والطرقات',10),
  ('06.606','02','Acquisition d’autres matériels et équipements','اقتناء معدات وتجهيزات أخرى',20),
  ('06.610','01','Éclairage public','الإنارة العمومية',10),
- ('06.610','02','Installation de régulateurs de pression','تركيز معدلات الضغط',20),
+ ('06.610','02','Installation de régulateurs de tension','تركيز معدلات التوتر الكهربائي',20),
  ('06.610','03','Installation de signalisations lumineuses','نصب الإشارات الضوئية',30),
  ('06.610','04','Travaux d’entretien et de maintenance','أشغال الصيانة والتعهّد',40),
  ('06.611','01','Entretien des ouvrages d’eau potable','صيانة هياكل الماء الصالح للشراب',10),
