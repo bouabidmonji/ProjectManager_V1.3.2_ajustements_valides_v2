@@ -44,9 +44,10 @@ Prérequis : Node.js 22+, PostgreSQL 15+.
 9. Exécuter `schema-project-document-uniqueness.sql` pour limiter à une pièce jointe par type et par projet.
 10. Exécuter `schema-procedure-designation.sql` pour ajouter les justificatifs de désignation directe (également requis sur une base existante).
 11. Exécuter `schema-payment-documents.sql` pour créer les justificatifs rattachés aux paiements.
-12. Exécuter `schema-app-settings.sql` pour créer les référentiels de paramétrage. Si une ancienne table `app_settings` au format `key/value/legacy_payload` existe, le script la conserve automatiquement sous `app_settings_legacy` avant de créer le nouveau référentiel. Ne pas supprimer cette table de sauvegarde.
-13. Exécuter `schema-gis.sql` pour créer les objets géographiques GeoJSON.
-14. Créer le premier administrateur :
+12. Exécuter `schema-annual-consumption.sql` pour activer le suivi annuel des paiements et des mouvements de crédits.
+13. Exécuter `schema-app-settings.sql` pour créer les référentiels de paramétrage. Si une ancienne table `app_settings` au format `key/value/legacy_payload` existe, le script la conserve automatiquement sous `app_settings_legacy` avant de créer le nouveau référentiel. Ne pas supprimer cette table de sauvegarde.
+14. Exécuter `schema-gis.sql` pour créer les objets géographiques GeoJSON.
+15. Créer le premier administrateur :
    ```powershell
    $env:DATABASE_URL="postgresql://UTILISATEUR:MOT_DE_PASSE@localhost:5432/project_manager_v2"
    $env:JWT_SECRET="SECRET_ALEATOIRE_DE_32_CARACTERES_MINIMUM"
@@ -55,9 +56,9 @@ Prérequis : Node.js 22+, PostgreSQL 15+.
    $env:ADMIN_PASSWORD="MOT_DE_PASSE_LONG_ET_UNIQUE"
    npm run admin:create
    ```
-15. Reporter les mêmes paramètres dans le fichier `.env`.
-16. Démarrer le serveur : `npm start`.
-17. Depuis les postes du LAN, ouvrir `http://IP_DU_PC_SERVEUR:3001`.
+16. Reporter les mêmes paramètres dans le fichier `.env`.
+17. Démarrer le serveur : `npm start`.
+18. Depuis les postes du LAN, ouvrir `http://IP_DU_PC_SERVEUR:3001`.
 
 ## Fonctions actuellement présentes dans le socle V2
 - Authentification avec cookie HTTP-only et expiration de session.
@@ -67,6 +68,7 @@ Prérequis : Node.js 22+, PostgreSQL 15+.
 - Graphiques animés et interactifs ; répartition annuelle indépendante du filtre global.
 - Filtres de projets par année enregistrée, état opérationnel et catégorie.
 - Fiche projet avec données techniques, suivis, finances, paiements, pièces jointes et historique détaillé des changements avant/après.
+- Suivi annuel de la consommation : reconstitution manuelle des paiements antérieurs à 2026, paiements datés à partir de 2026, mouvements de crédits tracés en arrière-plan et taux annuel distinct du taux global.
 - Bibliothèque documentaire centralisée avec filtres par année, catégorie, sous-catégorie et type de pièce.
 - Module SIG Leaflet : points, polylignes et polygones GeoJSON, édition et traçabilité des objets.
 - Permissions métier contrôlées côté serveur : technique pour le suivi physique ; finance pour ressources, crédits, paiements et clôture ; consultation en lecture seule.
