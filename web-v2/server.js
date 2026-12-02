@@ -73,10 +73,11 @@ function closeoutInfo(p){
 async function calculateAnnualFinancials(db, project, fiscalYear) {
  const year=Number(fiscalYear)||Number(isoDate(new Date()).slice(0,4));
  if(year<2026) return {fiscal_year:year,is_complete:false,annual_consumption_rate:null};
- const [baselineQ,paymentsQ,movementsQ]=await Promise.all([
+ const [baselineQ,paymentsQ,movementsQ,closed2026Q]=await Promise.all([
   db.query('SELECT payments_before_year FROM project_annual_payment_baselines WHERE project_id=$1 AND fiscal_year=2026',[project.id]),
   db.query("SELECT EXTRACT(YEAR FROM payment_date)::int AS fiscal_year,COALESCE(SUM(amount),0)::numeric AS total FROM project_payments WHERE project_id=$1 AND payment_date >= DATE '2026-01-01' GROUP BY 1",[project.id]),
-  db.query("SELECT EXTRACT(YEAR FROM effective_date)::int AS fiscal_year,COALESCE(SUM(amount_delta),0)::numeric AS total FROM project_credit_movements WHERE project_id=$1 GROUP BY 1",[project.id])
+  db.query("SELECT EXTRACT(YEAR FROM effective_date)::int AS fiscal_year,COALESCE(SUM(amount_delta),0)::numeric AS total FROM project_credit_movements WHERE project_id=$1 GROUP BY 1",[project.id]),
+  db.query('SELECT closed_at FROM project_annual_financials WHERE project_id=$1 AND fiscal_year=2026',[project.id])
  ]);
  const baselineExists=baselineQ.rowCount>0;
  const baseline=baselineExists?Number(baselineQ.rows[0].payments_before_year||0):0;
@@ -136,7 +137,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const priorPayments=baseline+[...paymentsByYear.entries()].filter(([y])=>y>=2026&&y<year).reduce((n,[,v])=>n+v,0);
  const yearPayments=paymentsByYear.get(year)||0;
  const globalConsumed=baseline+[...paymentsByYear.values()].reduce((n,v)=>n+v,0);
- return {...(result||{}),fiscal_year:year,payments_before_year:priorPayments,year_payments:yearPayments,global_consumed_credits:globalConsumed,annual_available_credit:Number(result?.available_credit||0),annual_consumption_rate:result?.annual_consumption_rate===null||result?.annual_consumption_rate===undefined?null:Number(result.annual_consumption_rate),is_complete:complete,baseline_set:baselineExists||createdYear>=2026,baseline_amount:baselineExists?baseline:null};
+ return {...(result||{}),fiscal_year:year,payments_before_year:priorPayments,year_payments:yearPayments,global_consumed_credits:globalConsumed,annual_available_credit:Number(result?.available_credit||0),annual_consumption_rate:result?.annual_consumption_rate===null||result?.annual_consumption_rate===undefined?null:Number(result.annual_consumption_rate),is_complete:complete,baseline_set:baselineExists||createdYear>=2026,baseline_amount:baselineExists?baseline:null,baseline_locked:!!(closed2026Q.rowCount&&closed2026Q.rows[0].closed_at)};
 }
 
 app.get('/api/health',async(_req,res)=>{try{await pool.query('SELECT 1');res.json({status:'ok',database:'connected',version:'2.0.0'});}catch(e){res.status(503).json({status:'error',database:'unavailable',message:e.message});}});
