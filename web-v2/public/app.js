@@ -125,42 +125,46 @@ function bindDonut(panelKey,root=document,rows=dashboardSubset){
 }
 function renderCategoryChart(rows,root=document){
  const host=root.querySelector('#categoryChart');if(!host)return;
- const years=[...new Set(rows.map(p=>Number(p.initial_programming_year)).filter(Boolean))].sort((a,b)=>a-b);
- if(!years.length){host.innerHTML='<p class="muted">Aucune année de programmation renseignée.</p>';return;}
+ const annualFor=(p,year)=>(p.annual_history||[]).find(x=>Number(x.fiscal_year)===Number(year)&&x.is_complete);
+ const years=[...new Set(rows.flatMap(p=>(p.annual_history||[]).filter(x=>x.is_complete).map(x=>Number(x.fiscal_year))))].sort((a,b)=>a-b);
+ if(!years.length){host.innerHTML='<p class="muted">'+(currentLang==='ar'?'لا توجد بيانات سنوية مكتملة بعد.':'Aucun exercice annuel complet disponible pour le moment.')+'</p>';return;}
  const filterId='consumptionYearFilter';
- const selectedYear=root===document?(root.querySelector('#'+filterId)?.value||''): '';
+ const selectedYear=root===document?(root.querySelector('#'+filterId)?.value||''):'';
  const chartYears=selectedYear?years.filter(y=>String(y)===selectedYear):years;
  const data=chartYears.map(year=>{
-  const items=rows.filter(p=>Number(p.initial_programming_year)===year);
-  const allocated=sum(items,'updated_cost'),consumed=sum(items,'consumed_credits');
-  return {year,items,allocated,consumed,rate:allocated>0?consumed/allocated*100:0};
+  const items=rows.filter(p=>annualFor(p,year));
+  const allocated=items.reduce((n,p)=>n+Number(annualFor(p,year).available_credit||0),0);
+  const consumed=items.reduce((n,p)=>n+Number(annualFor(p,year).year_payments||0),0);
+  return {year,items,allocated,consumed,rate:allocated>0?consumed/allocated*100:null};
  });
  const max=Math.max(1,...data.flatMap(x=>[x.allocated,x.consumed]));
  const w=Math.max(560,Math.floor(host.clientWidth||560)),h=300,l=92,r=42,t=34,b=48,pw=w-l-r,ph=h-t-b;
  const axisMoney=v=>{const n=Math.abs(Number(v)||0);if(n>=1000000)return (v/1000000).toFixed(1).replace('.',',')+' M';if(n>=1000)return (v/1000).toFixed(0)+' k';return new Intl.NumberFormat(currentLang==='ar'?'ar-TN':'fr-FR',{maximumFractionDigits:0}).format(v);};
  const xAt=i=>l+(data.length===1?pw/2:i*pw/(data.length-1));
  const yMoney=v=>t+ph-(v/max)*ph;
- const yRate=v=>t+ph-(Math.max(0,Math.min(100,v))/100)*ph;
+ const yRate=v=>t+ph-(Math.max(0,Math.min(100,v||0))/100)*ph;
  const bw=Math.min(25,Math.max(12,pw/Math.max(1,data.length)*.19));
  const grid=[0,.25,.5,.75,1].map(v=>{const y=t+ph-v*ph;return '<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" class="chart-grid"/><text x="8" y="'+(y+4)+'" text-anchor="start" class="axis-label axis-money-label">'+axisMoney(max*v)+'</text><text x="'+(w-r+9)+'" y="'+(y+4)+'" class="axis-label">'+Math.round(v*100)+'%</text>';}).join('');
  const bars=data.map((d,i)=>{
   const x=xAt(i),ya=yMoney(d.allocated),yc=yMoney(d.consumed);
-  const tip=(currentLang==='ar'?'السنة: ':'Année : ')+d.year+' · '+(currentLang==='ar'?'المخصص: ':'Alloué : ')+money(d.allocated)+' · '+(currentLang==='ar'?'المستهلك: ':'Consommé : ')+money(d.consumed)+' · '+(currentLang==='ar'?'نسبة الاستهلاك: ':'Taux de consommation : ')+pct(d.rate)+' · '+d.items.length+' projet(s)';
+  const rateLabel=d.rate===null?'—':pct(d.rate);
+  const tip=(currentLang==='ar'?'السنة المالية: ':'Exercice : ')+d.year+' · '+(currentLang==='ar'?'الاعتمادات المتاحة: ':'Crédits disponibles : ')+money(d.allocated)+' · '+(currentLang==='ar'?'مدفوعات السنة: ':'Paiements de l’exercice : ')+money(d.consumed)+' · '+(currentLang==='ar'?'نسبة الاستهلاك: ':'Taux annuel : ')+rateLabel+' · '+d.items.length+' projet(s)';
   return '<g class="annual-consumption-group" data-consumption-year="'+d.year+'" tabindex="0" role="button" aria-label="'+esc(tip)+'"><rect class="annual-bar-allocated" x="'+(x-bw-2)+'" y="'+ya+'" width="'+bw+'" height="'+(t+ph-ya)+'" rx="4"><title>'+esc(tip)+'</title></rect><rect class="annual-bar-consumed" x="'+(x+2)+'" y="'+yc+'" width="'+bw+'" height="'+(t+ph-yc)+'" rx="4"><title>'+esc(tip)+'</title></rect><text x="'+x+'" y="'+(h-16)+'" text-anchor="middle" class="axis-label">'+d.year+'</text><title>'+esc(tip)+'</title></g>';
  }).join('');
  const line=data.map((d,i)=>xAt(i)+','+yRate(d.rate)).join(' ');
- const points=data.map((d,i)=>'<g class="annual-rate-point" data-consumption-year="'+d.year+'" tabindex="0" role="button"><circle cx="'+xAt(i)+'" cy="'+yRate(d.rate)+'" r="5.5"><title>'+d.year+' · '+pct(d.rate)+'</title></circle><text x="'+xAt(i)+'" y="'+(yRate(d.rate)-12)+'" text-anchor="middle" class="point-label">'+pct(d.rate)+'</text></g>').join('');
- const legend='<div class="annual-consumption-legend"><span><i class="annual-bar-allocated"></i>'+(currentLang==='ar'?'الاعتمادات المخصصة':'Crédits alloués')+'</span><span><i class="annual-bar-consumed"></i>'+(currentLang==='ar'?'الاعتمادات المستهلكة':'Crédits consommés')+'</span><span><i class="annual-rate-key"></i>'+(currentLang==='ar'?'نسبة الاستهلاك':'Taux de consommation')+'</span></div>';
- const filter='<label class="annual-consumption-filter">'+(currentLang==='ar'?'السنة':'Année')+'<select id="'+filterId+'"><option value="">'+(currentLang==='ar'?'كل السنوات':'Toutes les années')+'</option>'+years.map(y=>'<option value="'+y+'" '+(String(y)===selectedYear?'selected':'')+'>'+y+'</option>').join('')+'</select></label>';
- host.innerHTML='<div class="annual-consumption-toolbar">'+filter+legend+'</div><div class="svg-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="annual-consumption-svg">'+grid+bars+'<polyline points="'+line+'" class="annual-rate-line"/>'+points+'</svg></div><p class="chart-hint">'+(currentLang==='ar'?'انقر على سنة لعرض المشاريع غير المغلقة نهائيا ذات نسبة استهلاك ضعيفة (≤ 25%).':'Cliquez sur une année pour afficher les projets non clôturés définitivement dont le taux de consommation est faible (≤ 25 %).')+'</p>';
+ const points=data.map((d,i)=>'<g class="annual-rate-point" data-consumption-year="'+d.year+'" tabindex="0" role="button"><circle cx="'+xAt(i)+'" cy="'+yRate(d.rate)+'" r="5.5"><title>'+d.year+' · '+(d.rate===null?'—':pct(d.rate))+'</title></circle><text x="'+xAt(i)+'" y="'+(yRate(d.rate)-12)+'" text-anchor="middle" class="point-label">'+(d.rate===null?'—':pct(d.rate))+'</text></g>').join('');
+ const legend='<div class="annual-consumption-legend"><span><i class="annual-bar-allocated"></i>'+(currentLang==='ar'?'الاعتمادات المتاحة':'Crédits disponibles')+'</span><span><i class="annual-bar-consumed"></i>'+(currentLang==='ar'?'مدفوعات السنة':'Paiements de l’exercice')+'</span><span><i class="annual-rate-key"></i>'+(currentLang==='ar'?'نسبة الاستهلاك السنوية':'Taux de consommation annuel')+'</span></div>';
+ const filter='<label class="annual-consumption-filter">'+(currentLang==='ar'?'السنة المالية':'Exercice')+'<select id="'+filterId+'"><option value="">'+(currentLang==='ar'?'كل السنوات':'Tous les exercices')+'</option>'+years.map(y=>'<option value="'+y+'" '+(String(y)===selectedYear?'selected':'')+'>'+y+'</option>').join('')+'</select></label>';
+ host.innerHTML='<div class="annual-consumption-toolbar">'+filter+legend+'</div><div class="svg-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="annual-consumption-svg">'+grid+bars+'<polyline points="'+line+'" class="annual-rate-line"/>'+points+'</svg></div><p class="chart-hint">'+(currentLang==='ar'?'انقر على سنة لعرض المشاريع التي يقل فيها معدل الاستهلاك السنوي عن 25%.':'Cliquez sur un exercice pour afficher les projets dont le taux annuel de consommation est inférieur ou égal à 25 %.')+'</p>';
  const select=host.querySelector('#'+filterId);if(select)select.addEventListener('change',()=>renderCategoryChart(rows,root));
  host.querySelectorAll('[data-consumption-year]').forEach(el=>{const open=()=>showLowConsumptionProjects(Number(el.dataset.consumptionYear),rows,25,root);el.addEventListener('click',open);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
 }
 function showLowConsumptionProjects(year,rows,threshold=25,root=document){
- const items=rows.filter(p=>Number(p.initial_programming_year)===year&&!p.financially_closed&&Number(p.updated_cost)>0&&(Number(p.consumed_credits||0)/Number(p.updated_cost))*100<=threshold);
+ const annualFor=p=>(p.annual_history||[]).find(x=>Number(x.fiscal_year)===Number(year)&&x.is_complete);
+ const items=rows.filter(p=>{const a=annualFor(p);return a&&Number(a.available_credit)>0&&Number(a.annual_consumption_rate??(Number(a.year_payments||0)/Number(a.available_credit)*100))<=threshold;});
  const host=root.querySelector('#categoryDetail');if(!host)return;
  const title=(currentLang==='ar'?'مشاريع ذات استهلاك ضعيف — ':'Projets à faible consommation — ')+year;
- host.innerHTML='<div class="detail-title"><div><b>'+esc(title)+'</b><small>'+items.length+' projet(s) · seuil ≤ '+threshold+' %</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>{const rate=Number(p.updated_cost)>0?Number(p.consumed_credits||0)/Number(p.updated_cost)*100:0;return '<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(p.title)+'<small>'+statusLabel(p.operational_status)+' · '+pct(rate)+' · '+money(p.consumed_credits)+' / '+money(p.updated_cost)+'</small></button>';}).join(''):'<p class="muted">'+(currentLang==='ar'?'لا توجد مشاريع مطابقة لهذا المعيار.':'Aucun projet ne correspond à ce critère.')+'</p>')+'</div>';
+ host.innerHTML='<div class="detail-title"><div><b>'+esc(title)+'</b><small>'+items.length+' projet(s) · seuil ≤ '+threshold+' %</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>{const a=annualFor(p),rate=Number(a.annual_consumption_rate??(Number(a.year_payments||0)/Number(a.available_credit)*100));return '<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(p.title)+'<small>'+statusLabel(p.operational_status)+' · '+pct(rate)+' · '+money(a.year_payments)+' / '+money(a.available_credit)+'</small></button>';}).join(''):'<p class="muted">'+(currentLang==='ar'?'لا توجد مشاريع مطابقة لهذا المعيار.':'Aucun projet ne correspond à ce critère.')+'</p>')+'</div>';
  host.classList.remove('hidden');host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');
  host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
 }
