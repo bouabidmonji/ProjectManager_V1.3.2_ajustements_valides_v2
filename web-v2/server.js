@@ -90,7 +90,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const paymentsBefore2026=baseline;
  let available2026=Math.max(0,creditAtEnd2026-paymentsBefore2026);
  let closeBalance=available2026-(paymentsByYear.get(2026)||0);
- let result=null;
+ let result=null;const history=[];
  for(let y=2026;y<=year;y++){
   let available,opening,netMovements;
   if(y===2026){
@@ -114,9 +114,9 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   };
   const existing=await db.query('SELECT closed_at,opening_credit,net_credit_movements,available_credit,payments_before_year,year_payments,closing_balance,annual_consumption_rate,global_consumed_credits,is_complete FROM project_annual_financials WHERE project_id=$1 AND fiscal_year=$2',[project.id,y]);
   if(existing.rowCount&&existing.rows[0].closed_at){
-   const saved=existing.rows[0];
-   closeBalance=Number(saved.closing_balance||0);
-   result=y===year?{...saved,fiscal_year:y,annual_consumption_rate:saved.annual_consumption_rate===null?null:Number(saved.annual_consumption_rate)}:result;
+   const saved=existing.rows[0],savedRow={...saved,fiscal_year:y,annual_consumption_rate:saved.annual_consumption_rate===null?null:Number(saved.annual_consumption_rate),is_complete:saved.is_complete};
+   closeBalance=Number(saved.closing_balance||0);history.push(savedRow);
+   result=y===year?savedRow:result;
    continue;
   }
   const shouldClose=y<year;
@@ -131,13 +131,13 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
     ON CONFLICT(project_id,fiscal_year) DO UPDATE SET year_payments=EXCLUDED.year_payments,global_consumed_credits=EXCLUDED.global_consumed_credits,is_complete=FALSE,calculated_at=now()`,
     [project.id,y,paid,baseline+[...paymentsByYear.values()].reduce((n,v)=>n+v,0)]);
   }
-  closeBalance=closing;
+  closeBalance=closing;history.push(row);
   if(y===year) result=row;
  }
  const priorPayments=baseline+[...paymentsByYear.entries()].filter(([y])=>y>=2026&&y<year).reduce((n,[,v])=>n+v,0);
  const yearPayments=paymentsByYear.get(year)||0;
  const globalConsumed=baseline+[...paymentsByYear.values()].reduce((n,v)=>n+v,0);
- return {...(result||{}),fiscal_year:year,payments_before_year:priorPayments,year_payments:yearPayments,global_consumed_credits:globalConsumed,annual_available_credit:Number(result?.available_credit||0),annual_consumption_rate:result?.annual_consumption_rate===null||result?.annual_consumption_rate===undefined?null:Number(result.annual_consumption_rate),is_complete:complete,baseline_set:baselineExists||createdYear>=2026,baseline_amount:baselineExists?baseline:null,baseline_locked:!!(closed2026Q.rowCount&&closed2026Q.rows[0].closed_at)||(complete&&year>2026)};
+ return {...(result||{}),fiscal_year:year,payments_before_year:priorPayments,year_payments:yearPayments,global_consumed_credits:globalConsumed,annual_available_credit:Number(result?.available_credit||0),annual_consumption_rate:result?.annual_consumption_rate===null||result?.annual_consumption_rate===undefined?null:Number(result.annual_consumption_rate),is_complete:complete,baseline_set:baselineExists||createdYear>=2026,baseline_amount:baselineExists?baseline:null,baseline_locked:!!(closed2026Q.rowCount&&closed2026Q.rows[0].closed_at)||(complete&&year>2026),annual_history:history};
 }
 
 app.get('/api/health',async(_req,res)=>{try{await pool.query('SELECT 1');res.json({status:'ok',database:'connected',version:'2.0.0'});}catch(e){res.status(503).json({status:'error',database:'unavailable',message:e.message});}});
@@ -171,7 +171,7 @@ app.get('/api/dashboard',authRequired,async(_req,res)=>{try{
  const currentFiscalYear=Number(isoDate(new Date()).slice(0,4));
  const items=await Promise.all(q.rows.map(async p=>{const annual=await calculateAnnualFinancials(pool,p,currentFiscalYear),closure=closeoutInfo(p),paid=annual.is_complete?Number(annual.global_consumed_credits||0):Number(p.consumed_credits||0),cost=Number(p.updated_cost||0),done=p.operational_status==='completed';
  const provisional=done&&!closure.financially_closed?cost-paid:0,final=done&&closure.financially_closed?Number(p.realized_resources||0)-paid:0;
- return {...p,...closure,consumed_credits:paid,annual_summary:annual,annual_available_credit:annual.annual_available_credit,year_payments:annual.year_payments,annual_consumption_rate:annual.annual_consumption_rate,annual_is_complete:annual.is_complete,provisional_balance:provisional,final_residual:final,provisional_balance_raw:cost-paid};}));
+ return {...p,...closure,consumed_credits:paid,annual_summary:annual,annual_available_credit:annual.annual_available_credit,year_payments:annual.year_payments,annual_consumption_rate:annual.annual_consumption_rate,annual_is_complete:annual.is_complete,annual_history:annual.annual_history,provisional_balance:provisional,final_residual:final,provisional_balance_raw:cost-paid};}));
  const total=items.length,sum=k=>items.reduce((a,p)=>a+Number(p[k]||0),0);
  res.json({items,summary:{total,completed:items.filter(p=>p.operational_status==='completed').length,blocked:items.filter(p=>p.operational_status==='blocked').length,updated_budget:sum('updated_cost'),consumed_credits:sum('consumed_credits'),realized_resources:sum('realized_resources'),provisional_balance:sum('provisional_balance'),final_residual:sum('final_residual')}});
  }catch(e){console.error(e);res.status(500).json({error:'Impossible de charger le tableau de bord.'});}});
