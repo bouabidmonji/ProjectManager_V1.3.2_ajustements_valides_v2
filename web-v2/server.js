@@ -109,7 +109,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
    fiscal_year:y,opening_credit:opening,net_credit_movements:netMovements,
    available_credit:available,payments_before_year:priorPaid,year_payments:paid,
    closing_balance:closing,annual_consumption_rate:available>0?paid/available*100:null,
-   global_consumed_credits:baseline+[...paymentsByYear.values()].reduce((n,v)=>n+v,0),
+   global_consumed_credits:baseline+[...paymentsByYear.entries()].filter(([py])=>py>=2026&&py<=y).reduce((n,[,v])=>n+v,0),
    is_complete:complete
   };
   const existing=await db.query('SELECT closed_at,opening_credit,net_credit_movements,available_credit,payments_before_year,year_payments,closing_balance,annual_consumption_rate,global_consumed_credits,is_complete FROM project_annual_financials WHERE project_id=$1 AND fiscal_year=$2',[project.id,y]);
@@ -129,14 +129,14 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
    await db.query(`INSERT INTO project_annual_financials(project_id,fiscal_year,opening_credit,net_credit_movements,available_credit,payments_before_year,year_payments,closing_balance,annual_consumption_rate,global_consumed_credits,is_complete)
     VALUES($1,$2,0,0,0,0,$3,0,NULL,$4,FALSE)
     ON CONFLICT(project_id,fiscal_year) DO UPDATE SET year_payments=EXCLUDED.year_payments,global_consumed_credits=EXCLUDED.global_consumed_credits,is_complete=FALSE,calculated_at=now()`,
-    [project.id,y,paid,baseline+[...paymentsByYear.values()].reduce((n,v)=>n+v,0)]);
+    [project.id,y,paid,baseline+[...paymentsByYear.entries()].filter(([py])=>py>=2026&&py<=y).reduce((n,[,v])=>n+v,0)]);
   }
   closeBalance=closing;history.push(row);
   if(y===year) result=row;
  }
  const priorPayments=baseline+[...paymentsByYear.entries()].filter(([y])=>y>=2026&&y<year).reduce((n,[,v])=>n+v,0);
  const yearPayments=paymentsByYear.get(year)||0;
- const globalConsumed=baseline+[...paymentsByYear.values()].reduce((n,v)=>n+v,0);
+ const globalConsumed=baseline+[...paymentsByYear.entries()].filter(([py])=>py>=2026&&py<=year).reduce((n,[,v])=>n+v,0);
  return {...(result||{}),fiscal_year:year,payments_before_year:priorPayments,year_payments:yearPayments,global_consumed_credits:globalConsumed,annual_available_credit:Number(result?.available_credit||0),annual_consumption_rate:result?.annual_consumption_rate===null||result?.annual_consumption_rate===undefined?null:Number(result.annual_consumption_rate),is_complete:complete,baseline_set:baselineExists||createdYear>=2026,baseline_amount:baselineExists?baseline:null,baseline_locked:!!(closed2026Q.rowCount&&closed2026Q.rows[0].closed_at)||(complete&&year>2026),annual_history:history};
 }
 
