@@ -54,6 +54,7 @@ function showApp(){$('#loginView').classList.add('hidden');$('#appView').classLi
 function contractEnd(p){if(!p.start_date||!p.duration_months)return null;const d=new Date(String(p.start_date).slice(0,10)+'T00:00:00');if(isNaN(d))return null;d.setMonth(d.getMonth()+Number(p.duration_months));return d;}
 function lateProjects(items){const now=new Date();now.setHours(0,0,0,0);return items.filter(p=>!['completed','cancelled'].includes(p.operational_status)).filter(p=>{const d=contractEnd(p);return d&&d<now;});}
 function renderDashboard(){
+ $('#annualChartTitle').textContent=currentLang==='ar'?'الاعتمادات المتاحة والمدفوعات ونسبة الاستهلاك حسب السنة المالية':'Crédits disponibles, paiements et taux de consommation par exercice';$('#annualChartSubtitle').textContent=currentLang==='ar'?'المبالغ بالأعمدة ونسبة الاستهلاك السنوية بالمنحنى':'Montants en colonnes et taux annuel en courbe';
  const year=$('#dashboardYear').value;
  dashboardSubset=allProjects.filter(p=>!year||String(p.initial_programming_year||'')===year);
  const rows=dashboardSubset, total=rows.length,done=rows.filter(p=>p.operational_status==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked').length;
