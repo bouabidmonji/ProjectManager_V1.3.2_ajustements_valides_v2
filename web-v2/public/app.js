@@ -63,7 +63,7 @@ function renderStudiesSummary(rows){const studies=rows.filter(isStudyRecord),tot
 function renderDashboard(){
  const year=$('#dashboardYear').value;
  dashboardSubset=allProjects.filter(p=>!year||String(p.initial_programming_year||'')===year);
- const rows=dashboardSubset, total=rows.length,done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
+ const allRows=dashboardSubset,rows=allRows.filter(p=>!isStudyRecord(p)), total=rows.length,done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
  const budget=sum(rows,'updated_cost'),spent=sum(rows,'consumed_credits'),rate=budget?Math.max(0,Math.min(100,spent/budget*100)):0;
  const provisional=rows.filter(p=>p.operational_status==='completed'&&!p.financially_closed);
  const finalClosed=rows.filter(p=>p.operational_status==='completed'&&p.financially_closed);
@@ -75,9 +75,9 @@ function renderDashboard(){
  const startedCount=rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length;const lateRate=startedCount?late.length/startedCount*100:0;$('#kBlocked').textContent=blocked;$('#kLate').textContent=late.length;$('#kLateFraction').textContent=(currentLang==='ar'?'من أصل ':'sur ')+startedCount+(currentLang==='ar'?' مشروع بدأ':' projets démarrés');$('#kLateRate').textContent=pct(lateRate)+(currentLang==='ar'?' من المشاريع الجارية':' des projets en cours');const lateTrack=$('#kpiLate .late-progress-track'),lateBar=$('#kLateProgress');if(lateBar&&lateTrack){lateTrack.setAttribute('aria-valuenow',String(Math.round(lateRate*10)/10));lateBar.style.width='0%';requestAnimationFrame(()=>requestAnimationFrame(()=>{lateBar.style.width=Math.min(100,lateRate)+'%';}));}$('#kClosureOverdue').textContent=closureOverdue.length;
  $('#kProvisional').textContent=money(provisionalTotal);$('#kProvisionalSub').textContent=currentLang==='ar'?provisional.length+' مشروع منجز دون غلق نهائي':provisional.length+' projet(s) achevé(s) non clôturé(s)';
  $('#kFinalResidual').textContent=money(finalTotal);$('#kFinalSub').textContent=currentLang==='ar'?finalClosed.length+' مشروع مغلق نهائيا':finalClosed.length+' projet(s) clôturé(s) définitivement';
- renderStudiesSummary(rows);
+ renderStudiesSummary(allRows);
  bindKpiDrilldowns();
- renderYearChart();renderStatusChart(rows);renderFundingChart(rows);renderCategoryChart(allProjects);renderInvestmentFamilies(allProjects,document);renderRecent(rows);renderAlerts(rows);translateUiTree();
+ renderYearChart();renderStatusChart(rows);renderFundingChart(rows);renderCategoryChart(allProjects.filter(p=>!isStudyRecord(p)));renderInvestmentFamilies(allProjects.filter(p=>!isStudyRecord(p)),document);renderRecent(rows);renderAlerts(rows);translateUiTree();
 }
 function showKpiDetail(kind){
  const rows=dashboardSubset||[];let title='',items=[];
@@ -96,7 +96,7 @@ function bindKpiDrilldowns(){
  const map={kpiLate:'late',kpiBlocked:'blocked',kpiProvisional:'provisional',kpiFinal:'final',kpiClosureOverdue:'closure'};
  for(const [id,kind] of Object.entries(map)){const el=$('#'+id);if(!el)continue;el.onclick=()=>showKpiDetail(kind);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showKpiDetail(kind);}};}
 }
-function renderYearChart(root=document,rows=allProjects){
+function renderYearChart(root=document,rows=allProjects.filter(p=>!isStudyRecord(p))){
  const years=[...new Set(rows.map(p=>Number(p.initial_programming_year)).filter(Boolean))].sort((a,b)=>a-b);
  if(!years.length){root.querySelector('#yearChart').innerHTML='<p class="muted">Aucune année de programmation renseignée.</p>';return;}
  const vals=years.map(y=>{const items=rows.filter(p=>Number(p.initial_programming_year)===y);const avg=items.length?items.reduce((n,p)=>n+Number(p.physical_progress||0),0)/items.length:0;return {year:y,count:items.length,budget:sum(items,'updated_cost'),progress:avg,items};});
