@@ -761,3 +761,14 @@ body.rtl .reallocation-line .rr-funder-consent{text-align:right}
 .trend-legend span{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#53677c}
 .trend-legend i{display:inline-block;width:9px;height:9px;min-width:9px;border-radius:50%}
 [data-project-section]{scroll-margin-top:18px}
+
+
+/* Carte "Projets en retard" : compteur et barre animée inspirés de la maquette fournie */
+.kpi-groups .kpi-late-animated{padding-bottom:16px}
+.kpi-late-animated .late-count-line{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:10px}
+.kpi-groups .kpi-late-animated .late-count-line strong{margin:0;font-size:23px;line-height:1.1;color:#d34b4b}
+.kpi-late-animated .late-count-line small{margin:0;color:#66758a;font-size:12px;font-weight:500}
+.late-progress-track{height:9px;margin:9px 0 7px;border-radius:999px;background:#edf0f3;overflow:hidden}
+.late-progress-track i{display:block;width:0;height:100%;border-radius:inherit;background:#d83232;transition:width 1.15s cubic-bezier(.2,.75,.25,1)}
+.kpi-groups .kpi-late-animated #kLateRate{display:block;margin-top:0;color:#c83d3d;font-size:12px;font-weight:700}
+@media(prefers-reduced-motion:reduce){.late-progress-track i{transition:none}}
