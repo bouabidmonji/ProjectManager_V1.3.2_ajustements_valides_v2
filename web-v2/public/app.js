@@ -61,7 +61,7 @@ function lateProjects(items){const now=new Date();now.setHours(0,0,0,0);return i
 function renderDashboard(){
  const year=$('#dashboardYear').value;
  dashboardSubset=allProjects.filter(p=>!year||String(p.initial_programming_year||'')===year);
- const rows=dashboardSubset, total=rows.filter(p=>p.operational_status!=='cancelled').length,done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
+ const rows=dashboardSubset, total=rows.length,done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
  const budget=sum(rows,'updated_cost'),spent=sum(rows,'consumed_credits'),rate=budget?Math.max(0,Math.min(100,spent/budget*100)):0;
  const provisional=rows.filter(p=>p.operational_status==='completed'&&!p.financially_closed);
  const finalClosed=rows.filter(p=>p.operational_status==='completed'&&p.financially_closed);
