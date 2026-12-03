@@ -116,7 +116,7 @@ function donutMarkup(items,total,label){
 }
 function renderStatusChart(rows,root=document){
  const defs=currentLang==='ar'?[['لم ينطلقوا','not_started'],['في طور الإنجاز','in_progress'],['معطلون','blocked'],['منجزون','completed'],['ملغون','cancelled']]:[['Non démarrés','not_started'],['En cours','in_progress'],['Bloqués','blocked'],['Achevés','completed'],['Annulés','cancelled']];
- const items=defs.map(([label,key])=>{const a=rows.filter(p=>(p.operational_status||'not_started')===key);return {label,key:'status',valueKey:key,value:a.length,count:a.length,amount:sum(a,'updated_cost')};});
+ const items=defs.map(([label,key])=>{const a=rows.filter(p=>key==='blocked'?p.operational_status==='blocked'&&hasProjectStarted(p):effectiveProjectStatus(p)===key);return {label,key:'status',valueKey:key,value:a.length,count:a.length,amount:sum(a,'updated_cost')};});
  root.querySelector('#statusChart').innerHTML=donutMarkup(items,rows.length,'État opérationnel');bindDonut('status',root,rows);
 }
 function renderFundingChart(rows,root=document){
