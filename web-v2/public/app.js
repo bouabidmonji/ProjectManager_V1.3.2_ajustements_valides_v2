@@ -303,7 +303,7 @@ function drawTrend(years,categories,rows=allProjects,root=document){
 
 function showChartDetail(panel,key,value,label,root=document,rows=dashboardSubset){
  let items=key==='trendCategory'?rows.filter(p=>(p.category||'__unclassified__')===label&&Number(p.initial_programming_year)===Number(value)):rows;
- if(key==='status')items=items.filter(p=>(p.operational_status||'not_started')===value);
+ if(key==='status')items=items.filter(p=>value==='blocked'?p.operational_status==='blocked'&&hasProjectStarted(p):effectiveProjectStatus(p)===value);
  if(key==='funding')items=items.filter(p=>Number(p[value])>0);
  if(key==='category')items=items.filter(p=>p.category===value);
  const host=root.querySelector('#'+(panel==='trend'?'trendDetail':panel==='category'?'categoryDetail':panel+'Detail'));
@@ -319,8 +319,8 @@ function renderRecent(rows){
 }
 function renderAlerts(rows){
  const alerts=[];rows.forEach(p=>{
- if(p.operational_status==='blocked')alerts.push({kind:'danger',title:projectTitle(p),label:'Projet bloqué',detail:p.blockage_reason||'Motif de blocage non renseigné'});
- const end=contractEnd(p);if(end&&!['completed','cancelled'].includes(p.operational_status)&&end<new Date(new Date().setHours(0,0,0,0)))alerts.push({kind:'danger',title:projectTitle(p),label:'Échéance contractuelle dépassée',detail:(currentLang==='ar'?'تاريخ الانتهاء المتوقع: ':'Fin prévue : ')+end.toLocaleDateString(currentLang==='ar'?'ar-TN':'fr-FR')});
+ if(p.operational_status==='blocked'&&hasProjectStarted(p))alerts.push({kind:'danger',title:projectTitle(p),label:'Projet bloqué',detail:p.blockage_reason||'Motif de blocage non renseigné'});
+ const end=contractEnd(p);if(end&&effectiveProjectStatus(p)==='in_progress'&&end<new Date(new Date().setHours(0,0,0,0)))alerts.push({kind:'danger',title:projectTitle(p),label:'Échéance contractuelle dépassée',detail:(currentLang==='ar'?'تاريخ الانتهاء المتوقع: ':'Fin prévue : ')+end.toLocaleDateString(currentLang==='ar'?'ar-TN':'fr-FR')});
  if(p.operational_status==='in_progress'&&!p.last_followup_date)alerts.push({kind:'warning',title:projectTitle(p),label:'Suivi à actualiser',detail:'Aucune date de suivi disponible.'});
  });
  $('#alertsList').innerHTML=alerts.length?alerts.slice(0,14).map(a=>'<div class="alert-item '+a.kind+'"><b>'+esc(a.title)+'</b><span>'+esc(a.label)+' — '+esc(a.detail)+'</span></div>').join(''):'<p class="muted">Aucun point de vigilance calculable à partir des dates et statuts renseignés.</p>';
