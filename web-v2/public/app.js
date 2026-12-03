@@ -53,20 +53,24 @@ function applyLanguage(lang){
 function showLogin(){$('#loginView').classList.remove('hidden');$('#appView').classList.add('hidden');}
 function showApp(){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');$('#userLabel').textContent=currentUser.name+' · '+({admin:currentLang==='ar'?'مسؤول': 'Administrateur',technical:currentLang==='ar'?'فني':'Service technique',finance:currentLang==='ar'?'مالي':'Service financier',viewer:currentLang==='ar'?'للاطلاع فقط':'Consultation seule'}[currentUser.role]||currentUser.role);$('#welcome').textContent=(currentLang==='ar'?'متصل: ':'Connecté : ')+currentUser.name;$('#usersNav').classList.toggle('hidden',currentUser.role!=='admin');$('#settingsNav').classList.toggle('hidden',currentUser.role!=='admin');}
 function contractEnd(p){if(!p.start_date||!p.duration_months)return null;const d=new Date(String(p.start_date).slice(0,10)+'T00:00:00');if(isNaN(d))return null;d.setMonth(d.getMonth()+Number(p.duration_months));return d;}
-function lateProjects(items){const now=new Date();now.setHours(0,0,0,0);return items.filter(p=>!['completed','cancelled'].includes(p.operational_status)).filter(p=>{const d=contractEnd(p);return d&&d<now;});}
+function hasProjectStarted(p){return Boolean(p&&p.start_date&&String(p.start_date).trim());}
+function effectiveProjectStatus(p){if(!p)return 'not_started';if(p.operational_status==='completed'||p.operational_status==='cancelled')return p.operational_status;return hasProjectStarted(p)?'in_progress':'not_started';}
+function programmingReferenceDate(p){const raw=p&&p.programming_date;if(raw){const d=new Date(String(raw).slice(0,10)+'T00:00:00');if(!isNaN(d))return d;}const year=Number(p&&(p.initial_programming_year||p.current_programming_year));if(!year)return null;return new Date(year,0,1);}
+function isLongOverdueUnstarted(p,now=new Date()){if(effectiveProjectStatus(p)!=='not_started')return false;const ref=programmingReferenceDate(p);if(!ref)return false;const limit=new Date(ref);limit.setFullYear(limit.getFullYear()+1);return now>limit;}
+function lateProjects(items){const now=new Date();now.setHours(0,0,0,0);return items.filter(p=>effectiveProjectStatus(p)==='in_progress').filter(p=>{const d=contractEnd(p);return d&&d<now;});}
 function renderDashboard(){
  const year=$('#dashboardYear').value;
  dashboardSubset=allProjects.filter(p=>!year||String(p.initial_programming_year||'')===year);
- const rows=dashboardSubset, total=rows.length,done=rows.filter(p=>p.operational_status==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked').length;
+ const rows=dashboardSubset, total=rows.filter(p=>p.operational_status!=='cancelled').length,done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
  const budget=sum(rows,'updated_cost'),spent=sum(rows,'consumed_credits'),rate=budget?Math.max(0,Math.min(100,spent/budget*100)):0;
  const provisional=rows.filter(p=>p.operational_status==='completed'&&!p.financially_closed);
  const finalClosed=rows.filter(p=>p.operational_status==='completed'&&p.financially_closed);
  const provisionalTotal=sum(provisional,'provisional_balance'),finalTotal=sum(finalClosed,'final_residual');
- const late=lateProjects(rows),closureOverdue=rows.filter(p=>p.operational_status==='completed'&&p.closure_code==='overdue');
+ const late=lateProjects(rows),closureOverdue=rows.filter(p=>p.operational_status==='completed'&&p.closure_code==='overdue'),longOverdueUnstarted=rows.filter(p=>isLongOverdueUnstarted(p));
  $('#kTotal').textContent=total;$('#kTotalSub').textContent=year?'Programmés en '+year:'Toutes années confondues';
  $('#kDone').textContent=done;$('#kDoneSub').textContent=(currentLang==='ar'?'نسبة الإنجاز ':'Taux de réalisation ')+pct(total?done/total*100:0);$('#kDoneProgress').style.width=Math.min(100,total?done/total*100:0)+'%';
  $('#kConsumption').textContent=pct(rate);$('#kConsumptionSub').textContent=money(spent)+' / '+money(budget);$('#kConsumptionRing').innerHTML='<svg viewBox="0  0 52 52" aria-label="Taux de consommation '+pct(rate)+'"><circle cx="26" cy="26" r="21" fill="none" stroke="#edf1f5" stroke-width="5"/><circle class="consumption-ring-value" cx="26" cy="26" r="21" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" transform="rotate(-90 26 26)" stroke-dasharray="0 132" data-value="'+(Math.min(100,rate)/100*132)+'"/><text x="26" y="29" text-anchor="middle">'+Math.round(rate)+'%</text></svg>';requestAnimationFrame(()=>{const ring=$('#kConsumptionRing .consumption-ring-value');if(ring)ring.setAttribute('stroke-dasharray',ring.dataset.value+' 132');});
- $('#kBlocked').textContent=blocked;$('#kLate').textContent=late.length;$('#kClosureOverdue').textContent=closureOverdue.length;
+ $('#kBlocked').textContent=blocked;$('#kLate').textContent=late.length;const lateSub=$('#kLateSub');if(lateSub)lateSub.textContent=(currentLang==='ar'?'من أصل ':'sur ')+rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length+(currentLang==='ar'?' مشروع بدأ':' projets démarrés');$('#kClosureOverdue').textContent=closureOverdue.length;
  $('#kProvisional').textContent=money(provisionalTotal);$('#kProvisionalSub').textContent=currentLang==='ar'?provisional.length+' مشروع منجز دون غلق نهائي':provisional.length+' projet(s) achevé(s) non clôturé(s)';
  $('#kFinalResidual').textContent=money(finalTotal);$('#kFinalSub').textContent=currentLang==='ar'?finalClosed.length+' مشروع مغلق نهائيا':finalClosed.length+' projet(s) clôturé(s) définitivement';
  bindKpiDrilldowns();
