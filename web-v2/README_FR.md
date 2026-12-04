@@ -45,9 +45,10 @@ Prérequis : Node.js 22+, PostgreSQL 15+.
 10. Exécuter `schema-procedure-designation.sql` pour ajouter les justificatifs de désignation directe (également requis sur une base existante).
 11. Exécuter `schema-payment-documents.sql` pour créer les justificatifs rattachés aux paiements.
 12. Exécuter `schema-annual-consumption.sql` pour créer les tables complémentaires du suivi annuel (paiements antérieurs à 2026, correction 2026, mouvements de crédits et résultats par exercice). Cette migration ne modifie pas les montants globaux de `projects`. La tester d'abord sur une copie de la base.
-13. Exécuter `schema-app-settings.sql` pour créer les référentiels de paramétrage. Si une ancienne table `app_settings` au format `key/value/legacy_payload` existe, le script la conserve automatiquement sous `app_settings_legacy` avant de créer le nouveau référentiel. Ne pas supprimer cette table de sauvegarde.
-14. Exécuter `schema-gis.sql` pour créer les objets géographiques GeoJSON.
-15. Créer le premier administrateur :
+13. Exécuter `schema-payment-consumption-baseline.sql` pour distinguer les paiements déjà inclus dans le consommé Excel des nouveaux paiements à ajouter au consommé global. Cette migration marque les paiements existants comme déjà inclus et applique le marquage incrémental par défaut aux futurs paiements. La tester d'abord sur une copie de la base.
+14. Exécuter `schema-app-settings.sql` pour créer les référentiels de paramétrage. Si une ancienne table `app_settings` au format `key/value/legacy_payload` existe, le script la conserve automatiquement sous `app_settings_legacy` avant de créer le nouveau référentiel. Ne pas supprimer cette table de sauvegarde.
+15. Exécuter `schema-gis.sql` pour créer les objets géographiques GeoJSON.
+16. Créer le premier administrateur :
    ```powershell
    $env:DATABASE_URL="postgresql://UTILISATEUR:MOT_DE_PASSE@localhost:5432/project_manager_v2"
    $env:JWT_SECRET="SECRET_ALEATOIRE_DE_32_CARACTERES_MINIMUM"
@@ -56,9 +57,9 @@ Prérequis : Node.js 22+, PostgreSQL 15+.
    $env:ADMIN_PASSWORD="MOT_DE_PASSE_LONG_ET_UNIQUE"
    npm run admin:create
    ```
-16. Reporter les mêmes paramètres dans le fichier `.env`.
-17. Démarrer le serveur : `npm start`.
-18. Depuis les postes du LAN, ouvrir `http://IP_DU_PC_SERVEUR:3001`.
+17. Reporter les mêmes paramètres dans le fichier `.env`.
+18. Démarrer le serveur : `npm start`.
+19. Depuis les postes du LAN, ouvrir `http://IP_DU_PC_SERVEUR:3001`.
 
 ## Fonctions actuellement présentes dans le socle V2
 - Authentification avec cookie HTTP-only et expiration de session.
