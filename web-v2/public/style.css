@@ -30,7 +30,7 @@ body.rtl{direction:rtl}body.rtl .sidebar{right:0;left:auto}body.rtl main{margin-
 .detail-section{border-top:1px solid #e8edf2;padding:16px 0}.detail-section:first-child{border-top:0}.detail-section h3{margin:0 0 12px;color:#263e56}.detail-section h4{margin:16px 0 10px;color:#52667d;font-size:13px}.profile-edit{background:#f8fafc;border:1px solid #e7edf2;border-radius:10px;padding:14px;margin:12px 0}.edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.edit-grid label{display:grid;gap:5px;font-size:11px;color:#62758a;font-weight:650}.edit-grid label.wide{grid-column:1/-1}.edit-grid input,.edit-grid select,.edit-grid textarea{width:100%;min-width:0}.form-message{font-size:11px;color:#b34e4e;margin-left:10px}.detail-dialog{max-width:1000px;width:min(96vw,1000px);max-height:90vh;overflow:auto}
 @media(max-width:650px){.edit-grid{grid-template-columns:1fr}.edit-grid label.wide{grid-column:auto}}
 
-.kpi-consumption-ring{position:absolute;right:18px;top:48px;width:62px;height:62px;color:#29966b}
+.kpi-consumption-ring{position:absolute;right:18px;top:48px;width:62px;height:62px;color:#29966b}\n.kpi-annual-consumption-ring{color:#6869a9}\n.annual-consumption-ring-value{transition:stroke-dasharray 1.25s cubic-bezier(.2,.8,.2,1)}\n.kpi-groups .kpi-indigo{padding-right:92px}
 .kpi-consumption-ring svg{display:block;width:100%;height:100%;overflow:visible}
 .kpi-consumption-ring text{font-size:9px;font-weight:800;fill:#263e56}
 .consumption-ring-value{transition:stroke-dasharray 1.25s cubic-bezier(.2,.8,.2,1)}
@@ -45,8 +45,8 @@ body.rtl{direction:rtl}body.rtl .sidebar{right:0;left:auto}body.rtl main{margin-
 .detail-tab{background:#eef3f8;color:#4f637a;padding:8px 13px;font-size:12px}
 .detail-tab.active{background:#1c4e80;color:#fff}
 .detail-section[hidden]{display:none!important}
-body.rtl .kpi-consumption-ring{right:auto;left:18px}
-@media(max-width:700px){.kpi-consumption-ring{right:10px;top:50px;width:52px;height:52px}body.rtl .kpi-consumption-ring{right:auto;left:10px}}
+body.rtl .kpi-consumption-ring{right:auto;left:18px}\nbody.rtl .kpi-groups .kpi-indigo{padding-right:58px;padding-left:92px}
+@media(max-width:700px){.kpi-consumption-ring{right:10px;top:50px;width:52px;height:52px}body.rtl .kpi-consumption-ring{right:auto;left:10px}.kpi-groups .kpi-indigo{padding-right:76px}body.rtl .kpi-groups .kpi-indigo{padding-right:58px;padding-left:76px}}
 
 /* Dashboard compact layout and KPI drill-down */
 .charts-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
