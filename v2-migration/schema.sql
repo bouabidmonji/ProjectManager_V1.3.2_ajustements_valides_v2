@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS projects (
   legacy_id BIGINT UNIQUE,
   legacy_version TEXT NOT NULL DEFAULT '1.3.2',
   title TEXT NOT NULL,
+  title_fr TEXT,
+  title_ar TEXT,
   governorate TEXT,
   municipality TEXT,
   category TEXT,
