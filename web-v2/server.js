@@ -102,7 +102,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  else if(manual2026!==null&&paymentCountsByYear.get(2026)>0&&Math.abs(detailed2026-manual2026)>0.0005)reconciliationWarning='La correction manuelle 2026 diffère du total des paiements détaillés.';
  const annualPaymentsByYear=new Map(paymentsByYear);
  annualPaymentsByYear.set(2026,yearPayments2026);
- const globalAtEnd2026=hasLegacyGlobal?legacyGlobal:baseline+yearPayments2026;
+ const globalAtEnd2026=hasLegacyGlobal?legacyGlobal+(incrementalPaymentsByYear.get(2026)||0):baseline+yearPayments2026;
  const futureMovements=[...movementsByYear.entries()].filter(([y])=>y>2026).reduce((n,[,v])=>n+v,0);
  const creditAtEnd2026=Number(project.updated_cost||0)-futureMovements;
  const available2026=creditAtEnd2026-baseline;
