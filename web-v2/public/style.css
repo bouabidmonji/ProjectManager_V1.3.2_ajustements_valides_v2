@@ -95,7 +95,7 @@ body.rtl .kpi-consumption-ring{right:auto;left:18px}
 .kpi-groups{display:grid;gap:12px;margin:16px 0 20px}
 .kpi-row{display:grid;gap:14px;min-width:0}
 .project-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
-.finance-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.finance-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 .year-legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:2px 0 8px;font-size:12px;color:var(--muted)}
 .year-legend span{display:flex;align-items:center;gap:7px}
 .year-legend i{display:inline-block;width:17px;height:8px;border-radius:3px}
@@ -123,7 +123,7 @@ body.rtl .kpi-consumption-ring{right:auto;left:18px}
 .kpi-groups .kpi-red .kpi-icon{background:#fff0ef;color:#d45e61}
 .kpi-groups .kpi-orange .kpi-icon{background:#fff5e9;color:#d68b3f}
 .kpi-groups .kpi-purple .kpi-icon{background:#f2effa;color:#8874b6}
-.kpi-groups .kpi-navy .kpi-icon{background:#edf1f6;color:#405b7a}
+.kpi-groups .kpi-navy .kpi-icon{background:#edf1f6;color:#405b7a}\n.kpi-groups .kpi-indigo .kpi-icon{background:#eef0fb;color:#6869a9}\n.kpi-groups .kpi-indigo .progress-track{margin-top:9px}
 .charts-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 .charts-grid>.wide-chart,.charts-grid>.compact-chart{grid-column:span 2;grid-row:1;min-width:0}
 .charts-grid>.trend-panel,.charts-grid>article:not(.wide-chart):not(.trend-panel):not(.compact-chart){grid-column:span 3;grid-row:2;min-width:0}
