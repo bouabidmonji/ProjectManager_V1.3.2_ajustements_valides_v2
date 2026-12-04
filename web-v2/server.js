@@ -94,6 +94,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const calculated2026=Math.max(0,legacyGlobal-baseline);
  const yearPayments2026=manual2026!==null?manual2026:(paymentCountsByYear.get(2026)>0?detailed2026:calculated2026);
  const source2026=manual2026!==null?'manual':(paymentCountsByYear.get(2026)>0?'detailed':'difference');
+ const reconciliationWarning=hasLegacyGlobal&&baselineExists&&(baseline>legacyGlobal?'Les paiements antérieurs à 2026 dépassent le consommé global Excel.':manual2026===null&&paymentCountsByYear.get(2026)>0&&Math.abs(detailed2026-calculated2026)>0.0005?'Le total des paiements détaillés de 2026 diffère du montant déduit du consommé global.':null);
  const annualPaymentsByYear=new Map(paymentsByYear);
  annualPaymentsByYear.set(2026,yearPayments2026);
  const globalAtEnd2026=hasLegacyGlobal?legacyGlobal:baseline+yearPayments2026;
@@ -151,7 +152,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const priorPayments=baseline+[...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<year).reduce((n,[,v])=>n+v,0);
  const yearPayments=annualPaymentsByYear.get(year)||0;
  const globalConsumed=year===2026?globalAtEnd2026:globalAtEnd2026+[...paymentsByYear.entries()].filter(([py])=>py>2026&&py<=year).reduce((n,[,v])=>n+v,0);
- return {...(result||{}),fiscal_year:year,payments_before_year:priorPayments,year_payments:yearPayments,global_consumed_credits:globalConsumed,annual_available_credit:Number(result?.available_credit||0),credit_remaining:Number(result?.closing_balance||0),annual_consumption_rate:result?.annual_consumption_rate===null||result?.annual_consumption_rate===undefined?null:Number(result.annual_consumption_rate),is_complete:complete,baseline_set:baselineExists||createdYear>=2026,baseline_amount:baselineExists?baseline:null,baseline_locked:!!(closed2026Q.rowCount&&closed2026Q.rows[0].closed_at)||(complete&&year>2026),manual_year_payments:manual2026,calculated_year_payments:calculated2026,detailed_year_payments:detailed2026,year_payments_source:source2026,annual_history:history};
+ return {...(result||{}),fiscal_year:year,payments_before_year:priorPayments,year_payments:yearPayments,global_consumed_credits:globalConsumed,annual_available_credit:Number(result?.available_credit||0),credit_remaining:Number(result?.closing_balance||0),annual_consumption_rate:result?.annual_consumption_rate===null||result?.annual_consumption_rate===undefined?null:Number(result.annual_consumption_rate),is_complete:complete,baseline_set:baselineExists||createdYear>=2026,baseline_amount:baselineExists?baseline:null,baseline_locked:!!(closed2026Q.rowCount&&closed2026Q.rows[0].closed_at)||(complete&&year>2026),manual_year_payments:manual2026,calculated_year_payments:calculated2026,detailed_year_payments:detailed2026,year_payments_source:year===2026?source2026:'detailed',reconciliation_warning:reconciliationWarning,annual_history:history};
 }
 
 app.get('/api/health',async(_req,res)=>{try{await pool.query('SELECT 1');res.json({status:'ok',database:'connected',version:'2.0.0'});}catch(e){res.status(503).json({status:'error',database:'unavailable',message:e.message});}});
