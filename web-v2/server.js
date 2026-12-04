@@ -73,21 +73,22 @@ function closeoutInfo(p){
 async function calculateAnnualFinancials(db, project, fiscalYear) {
  const year=Number(fiscalYear)||Number(isoDate(new Date()).slice(0,4));
  if(year<2026) return {fiscal_year:year,is_complete:false,annual_consumption_rate:null};
- const [baselineQ,paymentsQ,movementsQ,closed2026Q]=await Promise.all([
-  db.query('SELECT payments_before_year,payments_2026_manual FROM project_annual_payment_baselines WHERE project_id=$1 AND fiscal_year=2026',[project.id]),
+ const [baselineQ,adjustmentQ,paymentsQ,movementsQ,closed2026Q]=await Promise.all([
+  db.query('SELECT payments_before_year FROM project_annual_payment_baselines WHERE project_id=$1 AND fiscal_year=2026',[project.id]),
+  db.query('SELECT year_payments_manual FROM project_annual_payment_adjustments WHERE project_id=$1 AND fiscal_year=2026',[project.id]),
   db.query("SELECT EXTRACT(YEAR FROM payment_date)::int AS fiscal_year,COUNT(*)::int AS payment_count,COALESCE(SUM(amount),0)::numeric AS total FROM project_payments WHERE project_id=$1 AND payment_date >= DATE '2026-01-01' GROUP BY 1",[project.id]),
   db.query("SELECT EXTRACT(YEAR FROM effective_date)::int AS fiscal_year,COALESCE(SUM(amount_delta),0)::numeric AS total FROM project_credit_movements WHERE project_id=$1 GROUP BY 1",[project.id]),
   db.query('SELECT closed_at FROM project_annual_financials WHERE project_id=$1 AND fiscal_year=2026',[project.id])
  ]);
  const baselineExists=baselineQ.rowCount>0;
  const baseline=baselineExists?Number(baselineQ.rows[0].payments_before_year||0):0;
- const manual2026=baselineExists&&baselineQ.rows[0].payments_2026_manual!==null?Number(baselineQ.rows[0].payments_2026_manual):null;
+ const manual2026=adjustmentQ.rowCount&&adjustmentQ.rows[0].year_payments_manual!==null?Number(adjustmentQ.rows[0].year_payments_manual):null;
  const createdYear=Number(project.initial_programming_year||0);
  const complete=baselineExists||createdYear>=2026;
  const paymentsByYear=new Map(paymentsQ.rows.map(x=>[Number(x.fiscal_year),Number(x.total||0)]));
  const paymentCountsByYear=new Map(paymentsQ.rows.map(x=>[Number(x.fiscal_year),Number(x.payment_count||0)]));
  const movementsByYear=new Map(movementsQ.rows.map(x=>[Number(x.fiscal_year),Number(x.total||0)]));
- const hasLegacyGlobal=project.legacy_consumed_credits!==null&&project.legacy_consumed_credits!==undefined;
+ const hasLegacyGlobal=Number(project.legacy_consumed_credits||0)>0;
  const legacyGlobal=Number(hasLegacyGlobal?project.legacy_consumed_credits:(project.consumed_credits??0));
  const detailed2026=paymentsByYear.get(2026)||0;
  const calculated2026=Math.max(0,legacyGlobal-baseline);
@@ -233,9 +234,9 @@ app.put('/api/projects/:id/annual-payment-2026',authRequired,allow('admin','fina
   if(!p.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'Projet introuvable.'});}
   const locked=await c.query("SELECT closed_at FROM project_annual_financials WHERE project_id=$1 AND fiscal_year=2026",[p.rows[0].id]);
   if(locked.rowCount&&locked.rows[0].closed_at){await c.query('ROLLBACK');return res.status(409).json({error:'L’exercice 2026 est clôturé. La correction manuelle ne peut plus être modifiée.'});}
-  await c.query(`INSERT INTO project_annual_payment_baselines(project_id,fiscal_year,payments_before_year,payments_2026_manual,note,entered_by,updated_at)
-   VALUES($1,2026,0,$2,$3,$4,now())
-   ON CONFLICT(project_id,fiscal_year) DO UPDATE SET payments_2026_manual=EXCLUDED.payments_2026_manual,note=COALESCE(EXCLUDED.note,project_annual_payment_baselines.note),entered_by=EXCLUDED.entered_by,updated_at=now()`,
+  await c.query(`INSERT INTO project_annual_payment_adjustments(project_id,fiscal_year,year_payments_manual,note,entered_by,updated_at)
+   VALUES($1,2026,$2,$3,$4,now())
+   ON CONFLICT(project_id,fiscal_year) DO UPDATE SET year_payments_manual=EXCLUDED.year_payments_manual,note=EXCLUDED.note,entered_by=EXCLUDED.entered_by,updated_at=now()`,
    [p.rows[0].id,amount,note||null,req.user.id]);
   await c.query("INSERT INTO project_history(project_id,user_id,event_type,summary,after_data) VALUES($1,$2,'annual_payment_2026_adjusted',$3,$4)",
    [p.rows[0].id,req.user.id,amount===null?'Suppression de la correction manuelle des paiements 2026':'Correction manuelle des paiements 2026 : '+amount.toFixed(3)+' DT',JSON.stringify({fiscal_year:2026,year_payments_manual:amount,note})]);
