@@ -31,6 +31,9 @@ body.rtl{direction:rtl}body.rtl .sidebar{right:0;left:auto}body.rtl main{margin-
 @media(max-width:650px){.edit-grid{grid-template-columns:1fr}.edit-grid label.wide{grid-column:auto}}
 
 .kpi-consumption-ring{position:absolute;right:18px;top:48px;width:62px;height:62px;color:#29966b}
+.kpi-annual-consumption-ring{color:#6869a9}
+.annual-consumption-ring-value{transition:stroke-dasharray 1.25s cubic-bezier(.2,.8,.2,1)}
+.kpi-groups .kpi-indigo{padding-right:92px}
 .kpi-consumption-ring svg{display:block;width:100%;height:100%;overflow:visible}
 .kpi-consumption-ring text{font-size:9px;font-weight:800;fill:#263e56}
 .consumption-ring-value{transition:stroke-dasharray 1.25s cubic-bezier(.2,.8,.2,1)}
@@ -46,7 +49,8 @@ body.rtl{direction:rtl}body.rtl .sidebar{right:0;left:auto}body.rtl main{margin-
 .detail-tab.active{background:#1c4e80;color:#fff}
 .detail-section[hidden]{display:none!important}
 body.rtl .kpi-consumption-ring{right:auto;left:18px}
-@media(max-width:700px){.kpi-consumption-ring{right:10px;top:50px;width:52px;height:52px}body.rtl .kpi-consumption-ring{right:auto;left:10px}}
+body.rtl .kpi-groups .kpi-indigo{padding-right:58px;padding-left:92px}
+@media(max-width:700px){.kpi-consumption-ring{right:10px;top:50px;width:52px;height:52px}body.rtl .kpi-consumption-ring{right:auto;left:10px}.kpi-groups .kpi-indigo{padding-right:76px}body.rtl .kpi-groups .kpi-indigo{padding-right:58px;padding-left:76px}}
 
 /* Dashboard compact layout and KPI drill-down */
 .charts-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -95,7 +99,7 @@ body.rtl .kpi-consumption-ring{right:auto;left:18px}
 .kpi-groups{display:grid;gap:12px;margin:16px 0 20px}
 .kpi-row{display:grid;gap:14px;min-width:0}
 .project-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
-.finance-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.finance-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 .year-legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:2px 0 8px;font-size:12px;color:var(--muted)}
 .year-legend span{display:flex;align-items:center;gap:7px}
 .year-legend i{display:inline-block;width:17px;height:8px;border-radius:3px}
@@ -124,6 +128,8 @@ body.rtl .kpi-consumption-ring{right:auto;left:18px}
 .kpi-groups .kpi-orange .kpi-icon{background:#fff5e9;color:#d68b3f}
 .kpi-groups .kpi-purple .kpi-icon{background:#f2effa;color:#8874b6}
 .kpi-groups .kpi-navy .kpi-icon{background:#edf1f6;color:#405b7a}
+.kpi-groups .kpi-indigo .kpi-icon{background:#eef0fb;color:#6869a9}
+.kpi-groups .kpi-indigo .progress-track{margin-top:9px}
 .charts-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 .charts-grid>.wide-chart,.charts-grid>.compact-chart{grid-column:span 2;grid-row:1;min-width:0}
 .charts-grid>.trend-panel,.charts-grid>article:not(.wide-chart):not(.trend-panel):not(.compact-chart){grid-column:span 3;grid-row:2;min-width:0}
@@ -809,3 +815,44 @@ body.rtl .reallocation-line .rr-funder-consent{text-align:right}
 .overdue-project-item b{display:block;font-size:12px}
 .overdue-project-item small{display:block;color:#63738a;white-space:normal;line-height:1.4}
 .overdue-empty{color:#66768b;font-size:12px}
+
+
+.annual-financial-panel{margin:1.25rem 0;padding:1rem;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface-soft,#f8fafc)}
+.annual-financial-panel>h4{margin-top:0}
+.annual-financial-panel .detail-grid{margin-bottom:.75rem}
+.annual-financial-panel form{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border,#d8dee8)}
+.annual-financial-panel .form-message{display:block;margin:.5rem 0;color:var(--danger,#b42318)}
+
+
+/* Carte du taux de consommation annuel : bordure colorée et zone de texte distincte de l'anneau */
+.kpi-groups .kpi-indigo{
+  border-top:3px solid #6869a9!important;
+  padding-right:104px;
+}
+.kpi-groups .kpi-indigo .kpi-label,
+.kpi-groups .kpi-indigo strong,
+.kpi-groups .kpi-indigo small{
+  max-width:calc(100% - 4px);
+  overflow-wrap:anywhere;
+}
+.kpi-groups .kpi-annual-consumption-ring{
+  right:18px;
+  top:50%;
+  transform:translateY(-50%);
+  width:62px;
+  height:62px;
+}
+body.rtl .kpi-groups .kpi-indigo{
+  padding-right:58px;
+  padding-left:104px;
+}
+body.rtl .kpi-groups .kpi-annual-consumption-ring{
+  right:auto;
+  left:18px;
+}
+@media(max-width:700px){
+  .kpi-groups .kpi-indigo{padding-right:82px}
+  .kpi-groups .kpi-annual-consumption-ring{right:12px;width:54px;height:54px}
+  body.rtl .kpi-groups .kpi-indigo{padding-right:58px;padding-left:82px}
+  body.rtl .kpi-groups .kpi-annual-consumption-ring{right:auto;left:12px}
+}
