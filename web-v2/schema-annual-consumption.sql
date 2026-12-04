@@ -63,3 +63,9 @@ COMMENT ON TABLE project_credit_movements IS
   'Historique interne daté des mouvements affectant le crédit actualisé d’un projet.';
 COMMENT ON TABLE project_annual_financials IS
   'Calcul annuel complémentaire ; ne remplace pas les données financières globales du projet.';
+
+-- Correction manuelle facultative du total des paiements de l'exercice 2026.
+-- NULL signifie que le montant est déterminé automatiquement.
+ALTER TABLE project_annual_payment_baselines
+  ADD COLUMN IF NOT EXISTS payments_2026_manual NUMERIC(18,3)
+  CHECK (payments_2026_manual IS NULL OR payments_2026_manual >= 0);
