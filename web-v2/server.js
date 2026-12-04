@@ -105,6 +105,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const futureMovements=[...movementsByYear.entries()].filter(([y])=>y>2026).reduce((n,[,v])=>n+v,0);
  const creditAtEnd2026=Number(project.updated_cost||0)-futureMovements;
  const available2026=creditAtEnd2026-baseline;
+ if(!reconciliationWarning&&available2026<yearPayments2026)reconciliationWarning='Les paiements de 2026 dépassent le crédit disponible pour cet exercice.';
  let closeBalance=available2026-yearPayments2026,result=null;
  const history=[];
  for(let y=2026;y<=year;y++){
