@@ -65,7 +65,16 @@ COMMENT ON TABLE project_annual_financials IS
   'Calcul annuel complémentaire ; ne remplace pas les données financières globales du projet.';
 
 -- Correction manuelle facultative du total des paiements de l'exercice 2026.
--- NULL signifie que le montant est déterminé automatiquement.
-ALTER TABLE project_annual_payment_baselines
-  ADD COLUMN IF NOT EXISTS payments_2026_manual NUMERIC(18,3)
-  CHECK (payments_2026_manual IS NULL OR payments_2026_manual >= 0);
+-- Table distincte pour ne pas confondre cette correction avec la reconstitution antérieure à 2026.
+CREATE TABLE IF NOT EXISTS project_annual_payment_adjustments (
+  project_id BIGINT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  fiscal_year INTEGER NOT NULL DEFAULT 2026 CHECK (fiscal_year = 2026),
+  year_payments_manual NUMERIC(18,3) CHECK (year_payments_manual IS NULL OR year_payments_manual >= 0),
+  note TEXT,
+  entered_by BIGINT REFERENCES app_users(id) ON DELETE SET NULL,
+  entered_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (project_id, fiscal_year)
+);
+COMMENT ON TABLE project_annual_payment_adjustments IS
+  'Correction manuelle facultative du total des paiements 2026 ; NULL signifie calcul automatique.';
