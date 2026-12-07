@@ -856,3 +856,34 @@ body.rtl .kpi-groups .kpi-annual-consumption-ring{
   body.rtl .kpi-groups .kpi-indigo{padding-right:58px;padding-left:82px}
   body.rtl .kpi-groups .kpi-annual-consumption-ring{right:auto;left:12px}
 }
+
+
+/* Mode réunion : lisibilité du KPI annuel et prévention du chevauchement */
+#meetingPage #meetingKpis .kpi-indigo{
+  min-height:172px;
+  padding-right:112px;
+  padding-bottom:16px;
+}
+#meetingPage #meetingKpis .kpi-indigo .kpi-label,
+#meetingPage #meetingKpis .kpi-indigo strong,
+#meetingPage #meetingKpis .kpi-indigo small{
+  display:block;
+  position:relative;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:break-word;
+  word-break:normal;
+  line-height:1.45;
+}
+#meetingPage #meetingKpis .kpi-indigo .kpi-label{margin-bottom:4px}
+#meetingPage #meetingKpis .kpi-indigo strong{margin:5px 0 6px;font-size:22px;letter-spacing:0}
+#meetingPage #meetingKpis .kpi-indigo small{font-size:10px;margin:5px 0 0;opacity:1;filter:none}
+#meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{right:18px;top:50%;transform:translateY(-50%)}
+body.rtl #meetingPage #meetingKpis .kpi-indigo{padding-right:58px;padding-left:112px}
+body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{right:auto;left:18px}
+@media(max-width:700px){
+ #meetingPage #meetingKpis .kpi-indigo{min-height:184px;padding-right:94px}
+ #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{right:12px;width:54px;height:54px}
+ body.rtl #meetingPage #meetingKpis .kpi-indigo{padding-right:58px;padding-left:94px}
+ body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{right:auto;left:12px}
+}
