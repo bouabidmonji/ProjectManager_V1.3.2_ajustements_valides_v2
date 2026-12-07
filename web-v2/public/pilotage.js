@@ -51,11 +51,12 @@ function showMeetingKpiDetail(kind,rows){
   blocked:{title:'Projets bloqués',items:rows.filter(p=>p.operational_status==='blocked')},
   closure:{title:'Clôtures dépassées',items:rows.filter(p=>p.operational_status==='completed'&&p.closure_code==='overdue')},
   consumption:{title:'Projets avec crédits consommés',items:rows.filter(p=>Number(p.consumed_credits||0)>0)},
+  annualConsumption:{title:'Projets avec données annuelles reconstituées',items:rows.filter(p=>p.annual_is_complete)},
   provisional:{title:'Soldes provisoires positifs',items:rows.filter(p=>p.operational_status==='completed'&&!p.financially_closed&&Number(p.provisional_balance)>0)},
   final:{title:'Reliquats définitifs positifs',items:rows.filter(p=>p.operational_status==='completed'&&p.financially_closed&&Number(p.final_residual)>0)}
  };
  const cfg=configs[kind]||configs.total,items=cfg.items;
- const amount=kind==='provisional'?sum(items,'provisional_balance'):kind==='final'?sum(items,'final_residual'):sum(items,'updated_cost');
+ const amount=kind==='provisional'?sum(items,'provisional_balance'):kind==='final'?sum(items,'final_residual'):kind==='annualConsumption'?sum(items,'year_payments'):sum(items,'updated_cost');
  host.innerHTML='<div class="kpi-drilldown-head"><div><b>'+E(cfg.title)+'</b><small>'+items.length+' projet(s) · '+money(amount)+'</small></div><button type="button" class="detail-close">Fermer</button></div><div class="kpi-drilldown-list">'+(items.length?items.map(p=>'<button type="button" data-meeting-project="'+E(p.id)+'"><b>'+E(p.project_code||'—')+'</b><span>'+E(projectTitle(p)||'—')+'</span><small>'+E(statusLabel(p.operational_status))+' · '+money(kind==='provisional'?p.provisional_balance:kind==='final'?p.final_residual:p.updated_cost)+'</small></button>').join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
  host.classList.remove('hidden');host.scrollIntoView({behavior:'smooth',block:'nearest'});
  host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');
