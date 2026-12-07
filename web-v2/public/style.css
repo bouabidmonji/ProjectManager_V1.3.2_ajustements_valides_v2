@@ -859,6 +859,10 @@ body.rtl .kpi-groups .kpi-annual-consumption-ring{
 
 
 /* Mode réunion : séparer clairement les deux lignes sous le KPI annuel */
+.meeting-mode #meetingKpis .kpi-indigo{
+  min-height:164px;
+  padding-bottom:18px;
+}
 .meeting-mode #meetingKpis .kpi-indigo .kpi-annual-payment-sub,
 .meeting-mode #meetingKpis .kpi-indigo .kpi-annual-coverage-sub{
   display:block;
