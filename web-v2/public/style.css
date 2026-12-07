@@ -856,3 +856,31 @@ body.rtl .kpi-groups .kpi-annual-consumption-ring{
   body.rtl .kpi-groups .kpi-indigo{padding-right:58px;padding-left:82px}
   body.rtl .kpi-groups .kpi-annual-consumption-ring{right:auto;left:12px}
 }
+
+
+/* Mode réunion : séparer clairement les deux lignes sous le KPI annuel */
+.meeting-mode #meetingKpis .kpi-indigo .kpi-annual-payment-sub,
+.meeting-mode #meetingKpis .kpi-indigo .kpi-annual-coverage-sub{
+  display:block;
+  position:relative;
+  clear:both;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:break-word;
+  word-break:normal;
+  font-size:10px;
+  line-height:1.5;
+  letter-spacing:0;
+  opacity:1;
+  filter:none;
+}
+.meeting-mode #meetingKpis .kpi-indigo .kpi-annual-payment-sub{
+  margin-top:8px;
+  color:#5f6d80;
+  font-weight:600;
+}
+.meeting-mode #meetingKpis .kpi-indigo .kpi-annual-coverage-sub{
+  margin-top:5px;
+  color:#7b8798;
+  font-weight:400;
+}
