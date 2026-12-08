@@ -82,3 +82,8 @@ CREATE TABLE IF NOT EXISTS reallocation_batch_documents (
  uploaded_by bigint REFERENCES app_users(id),
  created_at timestamptz NOT NULL DEFAULT now()
 );
+
+
+-- Reliquat distinct issu du règlement intégral du marché adjugé.
+ALTER TABLE project_residual_sources DROP CONSTRAINT IF EXISTS project_residual_sources_source_type_check;
+ALTER TABLE project_residual_sources ADD CONSTRAINT project_residual_sources_source_type_check CHECK (source_type IN ('adjudication','final','contract_settlement'));
