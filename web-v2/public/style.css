@@ -888,3 +888,37 @@ body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{righ
  body.rtl #meetingPage #meetingKpis .kpi-indigo{padding-right:58px;padding-left:104px}
  body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{right:auto;left:12px}
 }
+
+
+/* Mode réunion : lignes descriptives du KPI annuel séparées dans le flux */
+#meetingPage #meetingKpis .kpi-indigo .kpi-annual-details{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:9px;
+  position:relative;
+  z-index:1;
+  width:100%;
+  min-width:0;
+  margin-top:10px;
+}
+#meetingPage #meetingKpis .kpi-indigo .kpi-annual-detail-line{
+  display:block;
+  position:static;
+  width:100%;
+  max-width:100%;
+  margin:0;
+  padding:0;
+  white-space:normal;
+  overflow:visible;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  font-size:12px;
+  line-height:1.55;
+  color:#596b80;
+  opacity:1;
+}
+@media(max-width:700px){
+  #meetingPage #meetingKpis .kpi-indigo .kpi-annual-details{gap:8px;margin-top:9px}
+  #meetingPage #meetingKpis .kpi-indigo .kpi-annual-detail-line{font-size:11.5px;line-height:1.5}
+}
