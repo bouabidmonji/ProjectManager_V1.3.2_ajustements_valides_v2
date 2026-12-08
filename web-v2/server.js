@@ -93,7 +93,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const baseline=baselineExists?Number(baselineQ.rows[0].payments_before_year||0):(hasLegacyGlobal?legacyGlobal:historicalPayments);
  const manualValue=adjustmentQ.rowCount?adjustmentQ.rows[0].year_payments_manual:null;
  const manual2026=manualValue===null?null:Number(manualValue);
- const complete=baselineExists||createdYear>=2025||hasLegacyGlobal||historicalPayments>0;
+ const complete=baselineExists||createdYear>=2025||hasLegacyGlobal||historicalPayments>0||legacyGlobal===0;
  const detailed2026=paymentsByYear.get(2026)||0;
  const calculated2026=legacyGlobal-baseline;
  const source2026=manual2026!==null?'manual':(paymentCountsByYear.get(2026)>0?'detailed':'difference');
