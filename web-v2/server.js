@@ -91,6 +91,8 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  // Référence au 31/12/2025 : priorité à la saisie validée, puis au consommé historique importé,
  // puis aux paiements antérieurs effectivement enregistrés.
  const baseline=baselineExists?Number(baselineQ.rows[0].payments_before_year||0):(hasLegacyGlobal?legacyGlobal:historicalPayments);
+ // Si le consommé historique importé est nul, le solde d'ouverture doit provenir uniquement des paiements antérieurs à 2026.
+ // Ne pas reprendre consumed_credits ici : la valeur calculée par l'API peut déjà inclure les paiements 2026.
  const manualValue=adjustmentQ.rowCount?adjustmentQ.rows[0].year_payments_manual:null;
  const manual2026=manualValue===null?null:Number(manualValue);
  const complete=baselineExists||createdYear>=2025||hasLegacyGlobal||historicalPayments>0||legacyGlobal===0;
@@ -123,7 +125,8 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const globalConsumed=y===2026?globalAtEnd2026:globalAtEnd2026+[...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=y).reduce((n,[,v])=>n+v,0);
   const calculatedBalance=available-(y===2026?globalConsumed-baseline:incrementalPaid);
   const awardedAmount=Number(project.awarded_amount||0),updatedCost=Number(project.updated_cost||0);
-  const contractSettled=awardedAmount>0&&globalConsumed+0.0005>=awardedAmount;
+  const settlementRoundingTolerance=0.5; // L'interface affiche les montants arrondis au dinar ; tolérance maximale d'un demi-dinar.
+  const contractSettled=awardedAmount>0&&globalConsumed+settlementRoundingTolerance>=awardedAmount;
   const definitiveResidual=contractSettled?Math.max(0,updatedCost-awardedAmount):0;
   const closing=contractSettled?0:calculatedBalance;
   const row={fiscal_year:y,opening_credit:opening,net_credit_movements:netMovements,available_credit:available,payments_before_year:priorPaid,year_payments:paid,closing_balance:closing,credit_remaining:closing,definitive_reallocation_residual:definitiveResidual,contract_settled:contractSettled,annual_consumption_rate:Number(project.updated_cost||0)>0?paid/Number(project.updated_cost)*100:null,global_consumed_credits:globalConsumed,is_complete:complete};
