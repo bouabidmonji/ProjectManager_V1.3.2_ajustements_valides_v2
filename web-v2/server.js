@@ -121,8 +121,12 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const incrementalPaid=incrementalPaymentsByYear.get(y)||0;
   const priorPaid=baseline+[...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<y).reduce((n,[,v])=>n+v,0);
   const globalConsumed=y===2026?globalAtEnd2026:globalAtEnd2026+[...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=y).reduce((n,[,v])=>n+v,0);
-  const closing=available-(y===2026?globalConsumed-baseline:incrementalPaid);
-  const row={fiscal_year:y,opening_credit:opening,net_credit_movements:netMovements,available_credit:available,payments_before_year:priorPaid,year_payments:paid,closing_balance:closing,credit_remaining:closing,annual_consumption_rate:Number(project.updated_cost||0)>0?paid/Number(project.updated_cost)*100:null,global_consumed_credits:globalConsumed,is_complete:complete};
+  const calculatedBalance=available-(y===2026?globalConsumed-baseline:incrementalPaid);
+  const awardedAmount=Number(project.awarded_amount||0),updatedCost=Number(project.updated_cost||0);
+  const contractSettled=awardedAmount>0&&globalConsumed+0.0005>=awardedAmount;
+  const definitiveResidual=contractSettled?Math.max(0,updatedCost-awardedAmount):0;
+  const closing=contractSettled?0:calculatedBalance;
+  const row={fiscal_year:y,opening_credit:opening,net_credit_movements:netMovements,available_credit:available,payments_before_year:priorPaid,year_payments:paid,closing_balance:closing,credit_remaining:closing,definitive_reallocation_residual:definitiveResidual,contract_settled:contractSettled,annual_consumption_rate:Number(project.updated_cost||0)>0?paid/Number(project.updated_cost)*100:null,global_consumed_credits:globalConsumed,is_complete:complete};
   if(complete){
    await db.query(`INSERT INTO project_annual_financials(project_id,fiscal_year,opening_credit,net_credit_movements,available_credit,payments_before_year,year_payments,closing_balance,annual_consumption_rate,global_consumed_credits,is_complete,closed_at)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,TRUE,CASE WHEN $11 THEN now() ELSE NULL END)
@@ -139,7 +143,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const priorPayments=baseline+[...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<year).reduce((n,[,v])=>n+v,0);
  const yearPayments=annualPaymentsByYear.get(year)||0;
  const globalConsumed=year===2026?globalAtEnd2026:globalAtEnd2026+[...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=year).reduce((n,[,v])=>n+v,0);
- return {...(result||{}),fiscal_year:year,payments_before_year:priorPayments,year_payments:yearPayments,global_consumed_credits:globalConsumed,annual_available_credit:complete?Number(result?.available_credit||0):null,credit_remaining:complete?Number(result?.closing_balance||0):null,annual_consumption_rate:!complete||result?.annual_consumption_rate===null||result?.annual_consumption_rate===undefined?null:Number(result.annual_consumption_rate),is_complete:complete,baseline_set:baselineExists||createdYear>=2025,baseline_amount:baseline,baseline_note:baselineExists?baselineQ.rows[0].note:null,baseline_locked:!!(closedQ.rowCount&&closedQ.rows[0].closed_at)||(complete&&year>2026),manual_year_payments:manual2026,manual_year_payments_note:adjustmentQ.rowCount?adjustmentQ.rows[0].note:null,calculated_year_payments:Math.max(0,calculated2026),detailed_year_payments:detailed2026,year_payments_source:year===2026?source2026:'detailed',reconciliation_warning:reconciliationWarning,annual_history:history};
+ return {...(result||{}),fiscal_year:year,payments_before_year:priorPayments,year_payments:yearPayments,global_consumed_credits:globalConsumed,annual_available_credit:complete?Number(result?.available_credit||0):null,credit_remaining:complete?Number(result?.closing_balance||0):null,definitive_reallocation_residual:complete?Number(result?.definitive_reallocation_residual||0):null,contract_settled:!!result?.contract_settled,annual_consumption_rate:!complete||result?.annual_consumption_rate===null||result?.annual_consumption_rate===undefined?null:Number(result.annual_consumption_rate),is_complete:complete,baseline_set:baselineExists||createdYear>=2025,baseline_amount:baseline,baseline_note:baselineExists?baselineQ.rows[0].note:null,baseline_locked:!!(closedQ.rowCount&&closedQ.rows[0].closed_at)||(complete&&year>2026),manual_year_payments:manual2026,manual_year_payments_note:adjustmentQ.rowCount?adjustmentQ.rows[0].note:null,calculated_year_payments:Math.max(0,calculated2026),detailed_year_payments:detailed2026,year_payments_source:year===2026?source2026:'detailed',reconciliation_warning:reconciliationWarning,annual_history:history};
 }
 
 app.get('/api/health',async(_req,res)=>{try{await pool.query('SELECT 1');res.json({status:'ok',database:'connected',version:'2.0.0'});}catch(e){res.status(503).json({status:'error',database:'unavailable',message:e.message});}});
@@ -155,7 +159,7 @@ app.post('/api/auth/logout',(req,res)=>{res.clearCookie('pm_session',{httpOnly:t
 app.get('/api/auth/me',authRequired,(req,res)=>res.json({user:req.user}));
 app.get('/api/dashboard',authRequired,async(_req,res)=>{try{
  const q=await pool.query(`SELECT p.id,p.project_code,p.title,p.title_fr,p.title_ar,p.initial_programming_year,p.current_programming_year,p.category,p.subcategory,p.investment_family,p.investment_category,
- p.initial_cost,p.updated_cost,p.self_funding,p.loan,p.exceptional_aid,p.unassigned_aid,p.assigned_aid,p.other_funding,
+ p.initial_cost,p.awarded_amount,p.updated_cost,p.self_funding,p.loan,p.exceptional_aid,p.unassigned_aid,p.assigned_aid,p.other_funding,
  p.realized_resources,p.legacy_consumed_credits,CASE WHEN COALESCE(p.legacy_consumed_credits,0)<>0 THEN p.legacy_consumed_credits+COALESCE(pay.paid_after_legacy,0) ELSE COALESCE(pay.paid_total,0) END::numeric consumed_credits,
  p.physical_progress,p.operational_status,p.current_stage,p.programming_date,p.start_date,p.duration_months,
  p.blocked_date,p.blockage_reason,p.corrective_action,p.planned_resumption_date,p.last_update_date,
@@ -172,8 +176,8 @@ app.get('/api/dashboard',authRequired,async(_req,res)=>{try{
  ORDER BY p.initial_programming_year NULLS LAST,p.project_code`);
  const currentFiscalYear=Number(isoDate(new Date()).slice(0,4));
  const items=await Promise.all(q.rows.map(async p=>{const annual=await calculateAnnualFinancials(pool,p,currentFiscalYear),closure=closeoutInfo(p),paid=annual.is_complete?Number(annual.global_consumed_credits||0):Number(p.consumed_credits||0),cost=Number(p.updated_cost||0),done=p.operational_status==='completed';
- const provisional=done&&!closure.financially_closed?cost-paid:0,final=done&&closure.financially_closed?Number(p.realized_resources||0)-paid:0;
- return {...p,...closure,consumed_credits:paid,annual_summary:annual,annual_available_credit:annual.annual_available_credit,year_payments:annual.year_payments,annual_consumption_rate:annual.annual_consumption_rate,annual_is_complete:annual.is_complete,annual_history:annual.annual_history,provisional_balance:provisional,final_residual:final,provisional_balance_raw:cost-paid};}));
+ const definitive=Number(annual.definitive_reallocation_residual||0),provisional=done&&!closure.financially_closed&&!annual.contract_settled?cost-paid:0,final=done&&closure.financially_closed?Number(p.realized_resources||0)-paid:0;
+ return {...p,...closure,consumed_credits:paid,annual_summary:annual,annual_available_credit:annual.annual_available_credit,year_payments:annual.year_payments,annual_consumption_rate:annual.annual_consumption_rate,annual_is_complete:annual.is_complete,annual_history:annual.annual_history,provisional_balance:provisional,final_residual:final,definitive_reallocation_residual:definitive,provisional_balance_raw:cost-paid};}));
  const total=items.length,sum=k=>items.reduce((a,p)=>a+Number(p[k]||0),0);
  res.json({items,summary:{total,completed:items.filter(p=>p.operational_status==='completed').length,blocked:items.filter(p=>p.operational_status==='blocked').length,updated_budget:sum('updated_cost'),consumed_credits:sum('consumed_credits'),realized_resources:sum('realized_resources'),provisional_balance:sum('provisional_balance'),final_residual:sum('final_residual')}});
  }catch(e){console.error(e);res.status(500).json({error:'Impossible de charger le tableau de bord.'});}});
