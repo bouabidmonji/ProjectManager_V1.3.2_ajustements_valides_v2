@@ -138,9 +138,10 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   }
   closeBalance=closing;history.push(row);if(y===year)result=row;
  }
- const priorPayments=baseline+[...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<year).reduce((n,[,v])=>n+v,0);
+ const priorPayments=baseline+[...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<year).reduce((n,[py,v])=>n+(hasLegacyGlobal?(incrementalPaymentsByYear.get(py)||0):v),0);
  const yearPayments=annualPaymentsByYear.get(year)||0;
- const globalConsumed=year===2026?globalAtEnd2026:globalAtEnd2026+[...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=year).reduce((n,[,v])=>n+v,0);
+ const futurePaidTotal=[...annualPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=year).reduce((n,[py,v])=>n+(hasLegacyGlobal?(incrementalPaymentsByYear.get(py)||0):v),0);
+ const globalConsumed=year===2026?globalAtEnd2026:globalAtEnd2026+futurePaidTotal;
  const rawRemaining=complete?Number(result?.closing_balance||0):0;
  const awarded=project.awarded_amount===null||project.awarded_amount===undefined||project.awarded_amount===''?null:Number(project.awarded_amount);
  const marketSettled=awarded!==null&&Number.isFinite(awarded)&&awarded>0&&globalConsumed+0.0005>=awarded;
