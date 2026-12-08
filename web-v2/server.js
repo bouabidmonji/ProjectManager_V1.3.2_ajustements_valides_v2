@@ -95,12 +95,12 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const manual2026=manualValue===null?null:Number(manualValue);
  const complete=baselineExists||createdYear>=2025||hasLegacyGlobal||historicalPayments>0||legacyGlobal===0;
  const detailed2026=paymentsByYear.get(2026)||0;
- const calculated2026=legacyGlobal-baseline;
+ const calculated2026=hasLegacyGlobal&&!baselineExists?(incrementalPaymentsByYear.get(2026)||0):legacyGlobal-baseline;
  const source2026=manual2026!==null?'manual':(paymentCountsByYear.get(2026)>0?'detailed':'difference');
  const yearPayments2026=manual2026!==null?manual2026:(paymentCountsByYear.get(2026)>0?detailed2026:Math.max(0,calculated2026));
  let reconciliationWarning=null;
  if(hasLegacyGlobal&&baselineExists&&baseline>legacyGlobal)reconciliationWarning='Les paiements antérieurs à 2026 dépassent le consommé global de référence.';
- else if(hasLegacyGlobal&&manual2026===null&&paymentCountsByYear.get(2026)>0&&Math.abs(detailed2026-calculated2026)>0.0005&&Math.abs((incrementalPaymentsByYear.get(2026)||0)-calculated2026)>0.0005)reconciliationWarning='Le total des paiements 2026 ne concorde pas avec le consommé global de référence ; vérifier les paiements déjà inclus.';
+ else if(hasLegacyGlobal&&manual2026===null&&paymentCountsByYear.get(2026)>0&&Math.abs(detailed2026-calculated2026)>0.0005)reconciliationWarning='Le total des paiements 2026 ne concorde pas avec le consommé global de référence ; vérifier les paiements déjà inclus.';
  else if(manual2026!==null&&paymentCountsByYear.get(2026)>0&&Math.abs(detailed2026-manual2026)>0.0005)reconciliationWarning='La correction manuelle 2026 diffère du total des paiements détaillés.';
  const annualPaymentsByYear=new Map(paymentsByYear);
  annualPaymentsByYear.set(2026,yearPayments2026);
