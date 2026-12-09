@@ -83,11 +83,32 @@ function renderAnnualFinancialSummary(projects){
  for(const [code,items] of groups){
   const chapter=code==='__unassigned__'?(ar?'فصل غير محدد':'Chapitre non renseigné'):settingsLabel('project_category',code);
   const chapterComplete=items.filter(p=>p.annual_is_complete),tot=sumMetrics(items);
-  body+='<tr class="annual-chapter-row"><th colspan="9">'+(ar?'الفصل الميزانياتي':'Chapitre budgétaire')+' '+esc(code==='__unassigned__'?'—':code)+' — '+esc(chapter)+' <span class="muted">('+items.length+' '+(ar?'مشروع':'projet(s)')+')</span></th></tr>';
-  body+=items.map(p=>{const m=metrics(p);return '<tr class="annual-project-row"><td><b>'+esc(p.project_code||'—')+'</b></td><td>'+esc(projectTitle(p)||'—')+'</td><td class="numeric">'+(m.ok?fmt(m.prior):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.year):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.global):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.available):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.carry):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.final):'—')+'</td><td>'+(m.ok?(ar?'مكتملة':'Complètes'):(ar?'غير مكتملة':'À compléter'))+'</td></tr>';}).join('');
+  body+='<tr class="annual-chapter-row"><th colspan="9"><button type="button" class="annual-chapter-toggle" data-chapter-toggle="'+esc(code)+'" aria-expanded="false">＋ '+(ar?'الفصل الميزانياتي':'Chapitre budgétaire')+' '+esc(code==='__unassigned__'?'—':code)+' — '+esc(chapter)+' <span class="muted">('+items.length+' '+(ar?'مشروع':'projet(s)')+')</span></button></th></tr>';
+  body+=items.map(p=>{const m=metrics(p);return '<tr class="annual-project-row" data-chapter="'+esc(code)+'" hidden><td><b>'+esc(p.project_code||'—')+'</b></td><td>'+esc(projectTitle(p)||'—')+'</td><td class="numeric">'+(m.ok?fmt(m.prior):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.year):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.global):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.available):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.carry):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.final):'—')+'</td><td>'+(m.ok?(ar?'مكتملة':'Complètes'):(ar?'غير مكتملة':'À compléter'))+'</td></tr>';}).join('');
   body+='<tr class="annual-chapter-total"><th colspan="2">'+(ar?'المجموع':'Sous-total')+' — '+esc(chapter)+'</th>'+columns.map(k=>'<th class="numeric">'+fmt(tot[k])+'</th>').join('')+'<th>'+chapterComplete.length+' / '+items.length+' '+(ar?'مكتمل':'complets')+'</th></tr>';
  }
  $('#annualSummaryRows').innerHTML=body||'<tr><td colspan="9" class="muted">'+(ar?'لا توجد مشاريع':'Aucun projet')+'</td></tr>';
+ const toggleAll=$('#annualSummaryToggleAll');
+ if(toggleAll){
+  toggleAll.textContent=ar?'عرض كل التفاصيل':'Afficher tous les détails';
+  toggleAll.dataset.expanded='false';
+  toggleAll.onclick=()=>{
+   const expand=toggleAll.dataset.expanded!=='true';
+   document.querySelectorAll('#annualSummaryRows .annual-project-row').forEach(row=>row.hidden=!expand);
+   document.querySelectorAll('#annualSummaryRows [data-chapter-toggle]').forEach(btn=>{btn.setAttribute('aria-expanded',String(expand));btn.textContent=btn.textContent.replace(/^[＋−] /,expand?'− ':'＋ ');});
+   toggleAll.dataset.expanded=String(expand);
+   toggleAll.textContent=expand?(ar?'إخفاء كل التفاصيل':'Masquer tous les détails'):(ar?'عرض كل التفاصيل':'Afficher tous les détails');
+  };
+ }
+ const tbody=$('#annualSummaryRows');
+ if(tbody)tbody.onclick=e=>{
+  const btn=e.target.closest('[data-chapter-toggle]');if(!btn)return;
+  const code=btn.dataset.chapterToggle,expand=btn.getAttribute('aria-expanded')!=='true';
+  tbody.querySelectorAll('.annual-project-row').forEach(row=>{if(row.dataset.chapter===code)row.hidden=!expand;});
+  btn.setAttribute('aria-expanded',String(expand));
+  btn.textContent=btn.textContent.replace(/^[＋−] /,expand?'− ':'＋ ');
+  if(toggleAll){const all=[...tbody.querySelectorAll('[data-chapter-toggle]')].every(x=>x.getAttribute('aria-expanded')==='true');toggleAll.dataset.expanded=String(all);toggleAll.textContent=all?(ar?'إخفاء كل التفاصيل':'Masquer tous les détails'):(ar?'عرض كل التفاصيل':'Afficher tous les détails');}
+ };
  const totals=sumMetrics(complete);
  $('#annualSummaryFoot').innerHTML='<tr><th colspan="2">'+(ar?'المجموع العام':'Total général')+'</th>'+columns.map(k=>'<th class="numeric">'+fmt(totals[k])+'</th>').join('')+'<th>'+(ar?complete.length+' / '+rows.length:' '+complete.length+' / '+rows.length+' complets')+'</th></tr>';
 }
