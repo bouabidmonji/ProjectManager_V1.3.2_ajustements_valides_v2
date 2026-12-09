@@ -967,7 +967,8 @@ body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{righ
 /* Conservation de la présentation historique avec les colonnes financières réordonnées */
 #annualSummaryPage tbody tr.annual-chapter-row{background:#eef3f8}
 #annualSummaryPage tbody tr.annual-chapter-row>th{padding:7px 9px}
-#annualSummaryPage .annual-chapter-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 8px}
+#annualSummaryPage .annual-chapter-toggle{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;width:100%;padding:7px 8px}
+#annualSummaryPage .annual-chapter-count{display:block;padding-left:20px;font-size:10px;font-weight:500;color:#64748b}
 #annualSummaryPage .annual-chapter-value{font-weight:750;color:#294f72}
 #annualSummaryPage .annual-chapter-coverage{font-size:10px;text-align:center}
 #annualSummaryPage tbody tr.annual-project-row:nth-of-type(even){background:#f8fafc}
