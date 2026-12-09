@@ -962,3 +962,9 @@ body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{righ
  #annualSummaryPage thead th{font-size:7.5px}
 }
 
+
+/* Annual financial summary: collapsible project details */
+.annual-summary-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.annual-chapter-toggle{display:block;width:100%;padding:9px 10px;text-align:left;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.annual-chapter-toggle:hover{text-decoration:underline}
+#annualSummaryRows tr[hidden]{display:none!important}
