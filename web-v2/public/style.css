@@ -922,3 +922,43 @@ body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{righ
   #meetingPage #meetingKpis .kpi-indigo .kpi-annual-details{gap:8px;margin-top:9px}
   #meetingPage #meetingKpis .kpi-indigo .kpi-annual-detail-line{font-size:11.5px;line-height:1.5}
 }
+
+/* Récapitulatif annuel : toutes les colonnes visibles sans défilement horizontal */
+#annualSummaryPage{width:100%;max-width:100%;min-width:0}
+#annualSummaryPage .annual-financial-summary{padding:clamp(10px,1.2vw,18px);min-width:0}
+#annualSummaryPage .panel-head{align-items:center;gap:10px;margin-bottom:10px}
+#annualSummaryPage .panel-head h2{font-size:clamp(14px,1.15vw,17px);line-height:1.3}
+#annualSummaryPage .panel-head .muted{font-size:11px;line-height:1.35}
+#annualSummaryPage #annualSummaryYear{flex:0 0 auto;font-size:clamp(17px,1.5vw,22px);color:#284f73}
+#annualSummaryPage .table-wrap{width:100%;max-width:100%;overflow-x:hidden;overflow-y:visible}
+#annualSummaryPage table{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:clamp(9px,.76vw,11.5px);line-height:1.3}
+#annualSummaryPage th,#annualSummaryPage td{padding:clamp(5px,.55vw,8px) clamp(3px,.42vw,6px);white-space:normal!important;overflow-wrap:anywhere;word-break:normal;vertical-align:middle}
+#annualSummaryPage thead th{position:sticky;top:0;z-index:2;background:#eef3f8;color:#40556c;text-align:center;font-size:clamp(9px,.72vw,10.5px);line-height:1.25}
+#annualSummaryPage th:nth-child(1),#annualSummaryPage td:nth-child(1){width:8%}
+#annualSummaryPage th:nth-child(2),#annualSummaryPage td:nth-child(2){width:19%;text-align:start}
+#annualSummaryPage th:nth-child(3),#annualSummaryPage td:nth-child(3),
+#annualSummaryPage th:nth-child(4),#annualSummaryPage td:nth-child(4),
+#annualSummaryPage th:nth-child(5),#annualSummaryPage td:nth-child(5),
+#annualSummaryPage th:nth-child(6),#annualSummaryPage td:nth-child(6),
+#annualSummaryPage th:nth-child(7),#annualSummaryPage td:nth-child(7),
+#annualSummaryPage th:nth-child(8),#annualSummaryPage td:nth-child(8){width:10%;text-align:center}
+#annualSummaryPage th:nth-child(9),#annualSummaryPage td:nth-child(9){width:13%;text-align:center}
+#annualSummaryPage td.numeric,#annualSummaryPage tfoot th.numeric{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;word-break:break-word}
+#annualSummaryPage tbody tr:nth-child(even){background:#f8fafc}
+#annualSummaryPage tbody td:nth-child(1){font-weight:700;color:#294f72}
+#annualSummaryPage tbody td:nth-child(9){font-weight:650}
+#annualSummaryPage tfoot{position:sticky;bottom:0;z-index:1;background:#eaf0f6}
+#annualSummaryPage tfoot th{font-size:clamp(9px,.72vw,10.5px);font-weight:800;line-height:1.25}
+@media(max-width:1100px){
+ #annualSummaryPage .annual-financial-summary{padding:9px}
+ #annualSummaryPage table{font-size:9px}
+ #annualSummaryPage th,#annualSummaryPage td{padding:5px 3px}
+ #annualSummaryPage thead th{font-size:8.5px}
+}
+@media(max-width:700px){
+ #annualSummaryPage .panel-head{align-items:flex-start}
+ #annualSummaryPage table{font-size:8px}
+ #annualSummaryPage th,#annualSummaryPage td{padding:4px 2px}
+ #annualSummaryPage thead th{font-size:7.5px}
+}
+
