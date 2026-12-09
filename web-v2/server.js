@@ -77,7 +77,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   db.query('SELECT payments_before_year,note FROM project_annual_payment_baselines WHERE project_id=$1 AND fiscal_year=2026',[project.id]),
   db.query('SELECT year_payments_manual,note FROM project_annual_payment_adjustments WHERE project_id=$1 AND fiscal_year=2026',[project.id]),
   db.query("SELECT EXTRACT(YEAR FROM payment_date)::int AS fiscal_year,COUNT(*)::int AS payment_count,COALESCE(SUM(amount+COALESCE(retention_amount,0)),0)::numeric AS total,COALESCE(SUM(amount+COALESCE(retention_amount,0)) FILTER (WHERE included_in_legacy_consumed=FALSE),0)::numeric AS incremental_total FROM project_payments WHERE project_id=$1 GROUP BY 1",[project.id]),
-  db.query("SELECT EXTRACT(YEAR FROM effective_date)::int AS fiscal_year,COALESCE(SUM(amount_delta),0)::numeric AS total,COALESCE(SUM(amount_delta) FILTER (WHERE amount_delta>0),0)::numeric AS credits_in,COALESCE(SUM(-amount_delta) FILTER (WHERE amount_delta<0),0)::numeric AS credits_out FROM project_credit_movements WHERE project_id=$1 GROUP BY 1",[project.id]),
+  db.query("SELECT EXTRACT(YEAR FROM effective_date)::int AS fiscal_year,COALESCE(SUM(amount_delta),0)::numeric AS total,COALESCE(SUM(amount_delta) FILTER (WHERE movement_type='additional_credit' AND amount_delta>0),0)::numeric AS credits_in,COALESCE(SUM(-amount_delta) FILTER (WHERE amount_delta<0),0)::numeric AS credits_out FROM project_credit_movements WHERE project_id=$1 GROUP BY 1",[project.id]),
   db.query('SELECT closed_at FROM project_annual_financials WHERE project_id=$1 AND fiscal_year=2026',[project.id])
  ]);
  const createdYear=Number(project.initial_programming_year||0);
@@ -109,8 +109,10 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const incremental2026=incrementalPaymentsByYear.get(2026)||0;
  const globalAtEnd2026=hasLegacyGlobal?legacyGlobal+incremental2026:baseline+yearPayments2026;
  const futureMovements=[...movementsQ.rows.map(x=>[Number(x.fiscal_year),Number(x.total||0)])].filter(([y])=>y>2026).reduce((n,[,v])=>n+v,0);
- const creditAtEnd2026=Number(project.updated_cost||0)-futureMovements;
- const available2026=creditAtEnd2026-baseline;
+ const creditAtEnd2026=Math.max(0,Number(project.updated_cost||0)-futureMovements);
+ // En 2026, le crédit reporté est toujours nul : le solde d'ouverture est reconstitué
+ // à partir du coût actualisé et des paiements antérieurs à l'exercice.
+ const available2026=Math.max(0,creditAtEnd2026-baseline);
  if(!reconciliationWarning&&available2026<yearPayments2026)reconciliationWarning='Les paiements de 2026 dépassent le crédit disponible pour cet exercice.';
  let closeBalance=creditAtEnd2026-globalAtEnd2026,result=null;
  const history=[];
@@ -119,21 +121,22 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const creditsOutByYear=new Map(movementsQ.rows.map(x=>[Number(x.fiscal_year),Number(x.credits_out||0)]));
  for(let y=2026;y<=year;y++){
   const netMovements=movementsByYear.get(y)||0;
-  const opening=y===2026?available2026-netMovements:closeBalance;
-  const available=y===2026?available2026:opening+netMovements;
+  const opening=y===2026?0:Math.max(0,closeBalance);
+  const available=y===2026?available2026:Math.max(0,opening+netMovements);
   const paid=annualPaymentsByYear.get(y)||0;
   const incrementalPaid=incrementalPaymentsByYear.get(y)||0;
   const priorPaid=baseline+[...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<y).reduce((n,[,v])=>n+v,0);
   const globalConsumed=y===2026?globalAtEnd2026:globalAtEnd2026+[...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=y).reduce((n,[,v])=>n+v,0);
-  const calculatedBalance=available-(y===2026?globalConsumed-baseline:incrementalPaid);
+  const calculatedBalance=Math.max(0,available-(y===2026?globalConsumed-baseline:incrementalPaid));
   const awardedAmount=Number(project.awarded_amount||0),updatedCost=Number(project.updated_cost||0);
   const settlementRoundingTolerance=0.5; // L'interface affiche les montants arrondis au dinar ; tolérance maximale d'un demi-dinar.
   const contractSettled=awardedAmount>0&&globalConsumed+settlementRoundingTolerance>=awardedAmount;
   const definitiveResidual=contractSettled?Math.max(0,updatedCost-awardedAmount):0;
   const closeout=closeoutInfo(project);
   const closeoutResidual=closeout.financially_closed&&!contractSettled?Math.max(0,Number(project.realized_resources||0)-globalConsumed):0;
-  const closing=contractSettled||closeout.financially_closed?0:calculatedBalance;
-  const row={fiscal_year:y,opening_credit:opening,new_credit:creditsInByYear.get(y)||0,credit_withdrawals:creditsOutByYear.get(y)||0,net_credit_movements:netMovements,available_credit:available,payments_before_year:priorPaid,year_payments:paid,closing_balance:closing,credit_remaining:closing,definitive_reallocation_residual:definitiveResidual,closeout_reallocation_residual:closeoutResidual,financially_closed:closeout.financially_closed,contract_settled:contractSettled,annual_consumption_rate:Number(project.updated_cost||0)>0?paid/Number(project.updated_cost)*100:null,global_consumed_credits:globalConsumed,is_complete:complete};
+  const isFinanciallyClosed=contractSettled||closeout.financially_closed;
+  const closing=isFinanciallyClosed?0:calculatedBalance;
+  const row={fiscal_year:y,opening_credit:isFinanciallyClosed?0:opening,new_credit:isFinanciallyClosed?0:(creditsInByYear.get(y)||0),credit_withdrawals:isFinanciallyClosed?0:(creditsOutByYear.get(y)||0),net_credit_movements:isFinanciallyClosed?0:netMovements,available_credit:isFinanciallyClosed?0:available,payments_before_year:priorPaid,year_payments:paid,closing_balance:closing,credit_remaining:closing,definitive_reallocation_residual:definitiveResidual,closeout_reallocation_residual:closeoutResidual,financially_closed:closeout.financially_closed,contract_settled:contractSettled,annual_consumption_rate:Number(project.updated_cost||0)>0?paid/Number(project.updated_cost)*100:null,global_consumed_credits:globalConsumed,is_complete:complete};
   if(complete){
    await db.query(`INSERT INTO project_annual_financials(project_id,fiscal_year,opening_credit,net_credit_movements,available_credit,payments_before_year,year_payments,closing_balance,annual_consumption_rate,global_consumed_credits,is_complete,closed_at)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,TRUE,CASE WHEN $11 THEN now() ELSE NULL END)
