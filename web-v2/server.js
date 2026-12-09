@@ -134,7 +134,8 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const definitiveResidual=contractSettled?Math.max(0,updatedCost-awardedAmount):0;
   const closeout=closeoutInfo(project);
   const closeoutResidual=closeout.financially_closed&&!contractSettled?Math.max(0,Number(project.realized_resources||0)-globalConsumed):0;
-  const isFinanciallyClosed=contractSettled||closeout.financially_closed;
+  const closedByYear=closeout.financially_closed&&closeout.closure_date&&closeout.closure_date<=String(y)+'-12-31';
+  const isFinanciallyClosed=contractSettled||closedByYear;
   const closing=isFinanciallyClosed?0:calculatedBalance;
   const row={fiscal_year:y,opening_credit:isFinanciallyClosed?0:opening,new_credit:isFinanciallyClosed?0:(creditsInByYear.get(y)||0),credit_withdrawals:isFinanciallyClosed?0:(creditsOutByYear.get(y)||0),net_credit_movements:isFinanciallyClosed?0:netMovements,available_credit:isFinanciallyClosed?0:available,payments_before_year:priorPaid,year_payments:paid,closing_balance:closing,credit_remaining:closing,definitive_reallocation_residual:definitiveResidual,closeout_reallocation_residual:closeoutResidual,financially_closed:closeout.financially_closed,contract_settled:contractSettled,annual_consumption_rate:Number(project.updated_cost||0)>0?paid/Number(project.updated_cost)*100:null,global_consumed_credits:globalConsumed,is_complete:complete};
   if(complete){
