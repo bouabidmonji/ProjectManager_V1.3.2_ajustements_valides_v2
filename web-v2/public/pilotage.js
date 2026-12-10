@@ -55,10 +55,10 @@ function renderMeeting(){
  clone.querySelectorAll('.kpi strong').forEach((el,i)=>{if(values[i]!==undefined)el.textContent=values[i];});
  const setText=(selector,value)=>{const el=clone.querySelector(selector);if(el)el.textContent=value;};
  setText('.kpi-blue small',currentLang==='ar'?'حسب المرشحات المحددة':($('meetingYear').value?'Programmés en '+$('meetingYear').value:'Toutes années confondues'));
- setText('.kpi-blue .overdue-hint-label',longOverdue.length+' non démarré(s) depuis plus d’un an · Détails');
+ setText('.kpi-blue .overdue-hint-label',longOverdue.length+' non démarré(s) depuis plus d’un an');
  setText('.kpi-teal small',(currentLang==='ar'?'نسبة الإنجاز ':'Taux de réalisation ')+pct(total?done/total*100:0));
  setText('.kpi-red .late-count-line small',(currentLang==='ar'?'من أصل ':'sur ')+rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length+(currentLang==='ar'?' مشروع بدأ':' projets démarrés'));
- setText('.kpi-red #kLateRate',pct(rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length?late.length/rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length*100:0)+' des projets en cours');
+ setText('.kpi-red .late-progress-track + small',pct(rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length?late.length/rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length*100:0)+' des projets en cours');
  setText('.kpi-green small',money(spent)+' / '+money(budget));
  const annualSubs=clone.querySelectorAll('.kpi-indigo small');if(annualSubs[0])annualSubs[0].textContent=(currentLang==='ar'?'مدفوعات السنة / الاعتمادات المتاحة':'Paiements de l’exercice / crédit disponible')+' · '+money(annualPayments)+' / '+money(annualAvailable);if(annualSubs[1])annualSubs[1].textContent=(currentLang==='ar'?'المشاريع ذات المعطيات السنوية: ':'Projets avec données annuelles reconstituées : ')+annualRows.length+' / '+rows.length;
  setText('.kpi-navy small',currentLang==='ar'?provisional.length+' مشروع منجز دون غلق نهائي':provisional.length+' projet(s) achevé(s) non clôturé(s)');
@@ -77,7 +77,7 @@ function renderMeeting(){
 }
 function renderMeetingOverview(rows){
  const host=$('meetingDashboardOverview');if(!host)return;
- host.innerHTML='<div class="dashboard-grid lower-grid"><article class="panel"><div class="panel-head"><div><h2>'+(currentLang==='ar'?'المشاريع المحينة مؤخراً':'Projets récemment actualisés')+'</h2><p class="muted">'+(currentLang==='ar'?'آخر تواريخ المتابعة المتاحة':'Dernières dates de suivi disponibles')+'</p></div></div><div class="table-wrap"><table><thead><tr><th>Code</th><th>'+(currentLang==='ar'?'المشروع':'Projet')+'</th><th>'+(currentLang==='ar'?'السنة':'Année')+'</th><th>'+(currentLang==='ar'?'التقدم':'Avancement')+'</th><th>'+(currentLang==='ar'?'آخر متابعة':'Dernier suivi')+'</th></tr></thead><tbody id="meetingRecentRows"></tbody></table></div></article><article class="panel"><div class="panel-head"><div><h2>'+(currentLang==='ar'?'نقاط المتابعة':'Points de vigilance')+'</h2><p class="muted">'+(currentLang==='ar'?'تنبيهات حسب المعطيات المتاحة':'Alertes fondées sur les informations disponibles')+'</p></div></div><div id="meetingAlertsList" class="alerts-list"></div></article></div>';
+ host.innerHTML='<div class="dashboard-grid lower-grid"><article class="panel"><div class="panel-head"><div><h2>'+(currentLang==='ar'?'المشاريع المحينة مؤخراً':'Projets récemment actualisés')+'</h2><p class="muted">'+(currentLang==='ar'?'آخر تواريخ المتابعة المتاحة':'Dernières dates de suivi disponibles')+'</p></div></div><div class="table-wrap"><table><thead><tr><th>Code</th><th>'+(currentLang==='ar'?'المشروع':'Projet')+'</th><th>'+(currentLang==='ar'?'السنة':'Année')+'</th><th>'+(currentLang==='ar'?'التقدم':'Avancement')+'</th><th>'+(currentLang==='ar'?'آخر متابعة':'Dernier suivi')+'</th></tr></thead><tbody id="recentRows"></tbody></table></div></article><article class="panel"><div class="panel-head"><div><h2>'+(currentLang==='ar'?'نقاط المتابعة':'Points de vigilance')+'</h2><p class="muted">'+(currentLang==='ar'?'تنبيهات حسب المعطيات المتاحة':'Alertes fondées sur les informations disponibles')+'</p></div></div><div id="alertsList" class="alerts-list"></div></article></div>';
  renderRecent(rows,host);renderAlerts(rows,host);
 }
 function showMeetingKpiDetail(kind,rows){
