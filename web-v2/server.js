@@ -21,7 +21,7 @@ function formatMoneyUnits(value){
  const negative=value<0n,absolute=negative?-value:value,whole=absolute/MONEY_SCALE,fraction=String(absolute%MONEY_SCALE).padStart(3,'0');
  return (negative?'-':'')+whole.toString()+'.'+fraction;
 }
-function sumMoneyUnits(values){return values.reduce((total,value)=>total+toMoneyUnits(value),0n);}
+function sumMoneyUnits(values){return values.reduce((total,value)=>total+(typeof value==='bigint'?value:toMoneyUnits(value)),0n);}
 
 function auditValue(v){if(v===null||v===undefined||v==='')return 'Non renseigné';if(typeof v==='boolean')return v?'Oui':'Non';return String(v);}
 const app=express(),PORT=Number(process.env.PORT||3001),SECRET=process.env.JWT_SECRET;
