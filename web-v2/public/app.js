@@ -6,7 +6,7 @@ function categoryColor(category,categories){const index=categories.indexOf(categ
 const money=v=>new Intl.NumberFormat(currentLang==='ar'?'ar-TN':'fr-TN',{style:'decimal',minimumFractionDigits:0,maximumFractionDigits:3}).format(Number(v||0))+(currentLang==='ar'?' د.ت':' DT');
 const pct=v=>Number(v||0).toLocaleString(currentLang==='ar'?'ar-TN':'fr-TN',{maximumFractionDigits:1})+' %';
 const statusLabel=s=>{const configured=typeof settingsLabel==='function'?settingsLabel('operational_status',s):null;if(configured&&configured!==s)return configured;return currentLang==='ar'?({not_started:'لم ينطلق',in_progress:'في طور الإنجاز',blocked:'معطل / متوقف',completed:'منجز',cancelled:'ملغى'}[s]||s||'—'):({not_started:'Non démarré',in_progress:'En cours',blocked:'Bloqué / suspendu',completed:'Achevé',cancelled:'Annulé'}[s]||s||'—');};
-const sum=(a,k)=>a.reduce((n,p)=>n+Number(p[k]||0),0);
+const sum=(a,k)=>a.reduce((n,p)=>n+Math.round(Number(p[k]||0)*1000),0)/1000;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function projectTitle(p){if(!p)return '';const fr=p.title_fr||p.project_title_fr||'',ar=p.title_ar||p.project_title_ar||'';return currentLang==='ar'?(ar||fr||p.project_title||p.title||''):(fr||ar||p.project_title||p.title||'');}
 function dateISO(v){
