@@ -69,3 +69,84 @@
 .meeting-native-charts .donut-layout{flex-wrap:wrap}
 @media(max-width:760px){.report-filter-sticky{top:0;padding:10px}.meeting-native-charts{grid-template-columns:1fr}}
 @media print{.report-filter-sticky{position:static;box-shadow:none}}
+
+
+/* Issue #45 — mode réunion : filtres et en-tête persistants pendant le défilement */
+#meetingPage,
+#meetingPage .meeting-mode{
+  overflow:visible !important;
+}
+#meetingPage .meeting-mode{
+  position:relative;
+  min-width:0;
+}
+#meetingPage .meeting-mode .meeting-sticky-header{
+  position:sticky !important;
+  top:0 !important;
+  z-index:1000 !important;
+  isolation:isolate;
+  background:#fff !important;
+  padding:14px 18px 12px;
+  margin:0 -18px 20px;
+  border-bottom:1px solid #cbd7e4;
+  box-shadow:0 6px 18px rgba(20,44,71,.16);
+}
+#meetingPage .meeting-mode .meeting-sticky-header .pilotage-heading{
+  margin:0 0 10px !important;
+}
+#meetingPage .meeting-mode .meeting-sticky-header .pilotage-heading h2{
+  margin:4px 0 !important;
+}
+#meetingPage .meeting-mode .meeting-sticky-header .pilotage-heading p{
+  margin:0 !important;
+}
+#meetingPage .meeting-mode .meeting-sticky-header .meeting-filters{
+  position:static !important;
+  max-width:1050px;
+  margin:0 !important;
+  padding:0;
+  background:transparent !important;
+  box-shadow:none !important;
+  border:0 !important;
+}
+#meetingPage .meeting-dashboard-extras{
+  margin-top:24px;
+}
+#meetingPage .meeting-dashboard-extras .lower-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#meetingPage .meeting-native-charts>article{
+  min-width:0;
+}
+@media(max-width:760px){
+  #meetingPage .meeting-mode .meeting-sticky-header{
+    padding:10px 12px;
+    margin:0 -12px 16px;
+  }
+  #meetingPage .meeting-mode .meeting-sticky-header .pilotage-heading{
+    gap:8px;
+    margin-bottom:8px !important;
+  }
+  #meetingPage .meeting-mode .meeting-sticky-header .pilotage-heading h2{
+    font-size:20px;
+  }
+  #meetingPage .meeting-mode .meeting-sticky-header .meeting-filters{
+    grid-template-columns:minmax(0,1fr);
+    gap:7px;
+  }
+  #meetingPage .meeting-dashboard-extras .lower-grid{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+
+/* Conserver la disposition du tableau de bord principal : trois graphiques puis deux */
+#meetingPage .meeting-dashboard-extras .meeting-native-charts{
+  grid-template-columns:repeat(6,minmax(0,1fr));
+}
+@media(max-width:760px){
+  #meetingPage .meeting-dashboard-extras .meeting-native-charts{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+/* Mode réunion : empiler les libellés secondaires des KPI au lieu de les superposer. */
+.meeting-mode .kpi-groups .kpi small{grid-area:auto;grid-column:1/-1;display:block;min-width:0;margin-top:4px;line-height:1.4;overflow-wrap:anywhere}
