@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s);
 let currentUser=null,activeProjectId=null,allProjects=[],dashboardSubset=[],trendSelected=null,currentLang='fr',gisMap=null,gisLayers=null,gisRecords=[],gisPending=null,gisActive=null,appSettings=[],gisReturnProjectId=null,gisReturnContext=null,gisReturnScrollY=0,gisReturnTableScroll=0,currentProjectMode='view';
 const palette=['#2676a5','#e59b45','#8b78bd','#d46c72','#8b9baa','#c06a9b','#7e9b42','#4b9aaf','#b17c4d','#6b78a8'];
 function categoryColor(category,categories){const index=categories.indexOf(category);return palette[(index<0?0:index)%palette.length];}
-const money=v=>new Intl.NumberFormat(currentLang==='ar'?'ar-TN':'fr-TN',{style:'decimal',maximumFractionDigits:0}).format(Number(v||0))+(currentLang==='ar'?' د.ت':' DT');
+const money=v=>new Intl.NumberFormat(currentLang==='ar'?'ar-TN':'fr-TN',{style:'decimal',minimumFractionDigits:0,maximumFractionDigits:3}).format(Number(v||0))+(currentLang==='ar'?' د.ت':' DT');
 const pct=v=>Number(v||0).toLocaleString(currentLang==='ar'?'ar-TN':'fr-TN',{maximumFractionDigits:1})+' %';
 const statusLabel=s=>{const configured=typeof settingsLabel==='function'?settingsLabel('operational_status',s):null;if(configured&&configured!==s)return configured;return currentLang==='ar'?({not_started:'لم ينطلق',in_progress:'في طور الإنجاز',blocked:'معطل / متوقف',completed:'منجز',cancelled:'ملغى'}[s]||s||'—'):({not_started:'Non démarré',in_progress:'En cours',blocked:'Bloqué / suspendu',completed:'Achevé',cancelled:'Annulé'}[s]||s||'—');};
 const sum=(a,k)=>a.reduce((n,p)=>n+Number(p[k]||0),0);
