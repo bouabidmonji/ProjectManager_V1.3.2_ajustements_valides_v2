@@ -138,3 +138,13 @@
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+/* Conserver la disposition du tableau de bord principal : trois graphiques puis deux */
+#meetingPage .meeting-dashboard-extras .meeting-native-charts{
+  grid-template-columns:repeat(6,minmax(0,1fr));
+}
+@media(max-width:760px){
+  #meetingPage .meeting-dashboard-extras .meeting-native-charts{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
