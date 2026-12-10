@@ -9,7 +9,7 @@ const projectFieldLabels={investment_family:'Famille d’investissement',investm
 
 const MONEY_SCALE=1000n;
 function toMoneyUnits(value){
- const raw=String(value??'0').trim(),match=raw.match(/^([+-]?)(\\d+)(?:\\.(\\d*))?$/);
+ const raw=String(value??'0').trim(),match=raw.match(/^([+-]?)(\d+)(?:\.(\d*))?$/);
  if(!match){const numeric=Number(raw);if(!Number.isFinite(numeric))throw new TypeError('Montant financier invalide.');return BigInt(Math.round(numeric*1000));}
  const fraction=match[3]||'',whole=BigInt(match[2]);
  let units=whole*MONEY_SCALE+BigInt(fraction.slice(0,3).padEnd(3,'0')||'0');
@@ -146,7 +146,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const awardedUnits=toMoneyUnits(project.awarded_amount||0);
   const definitiveResidualUnits=updatedCostUnits-awardedUnits>0n?updatedCostUnits-awardedUnits:0n;
   const closeout=closeoutInfo(project);
-  const closeoutResidualUnits=closeout.financially_closed&&globalConsumed<awardedUnits?toMoneyUnits(project.realized_resources||0)-globalConsumed:0n;
+  const closeoutResidualUnits=closeout.financially_closed&&!(awardedUnits>0n&&globalConsumed>=awardedUnits)?toMoneyUnits(project.realized_resources||0)-globalConsumed:0n;
   const closeoutResidual=closeoutResidualUnits>0n?closeoutResidualUnits:0n;
   const contractSettled=awardedUnits>0n&&globalConsumed>=awardedUnits;
   const closedByYear=closeout.financially_closed&&closeout.closure_date&&closeout.closure_date<=String(y)+'-12-31';
