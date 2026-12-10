@@ -56,9 +56,16 @@ function renderMeeting(){
  const setText=(selector,value)=>{const el=clone.querySelector(selector);if(el)el.textContent=value;};
  setText('.kpi-blue small',currentLang==='ar'?'حسب المرشحات المحددة':($('meetingYear').value?'Programmés en '+$('meetingYear').value:'Toutes années confondues'));
  setText('.kpi-blue .overdue-hint-label',longOverdue.length+' non démarré(s) depuis plus d’un an');
+ const overdueHint=clone.querySelector('.overdue-hint'),overdueTooltip=clone.querySelector('.overdue-tooltip');
+ if(overdueHint&&overdueTooltip){
+  overdueHint.setAttribute('aria-expanded','false');
+  overdueTooltip.innerHTML='<div class="overdue-tooltip-title">'+longOverdue.length+' projet(s) non démarré(s) depuis plus d’un an</div>'+(longOverdue.length?longOverdue.map(p=>'<button type="button" class="overdue-project-item" data-meeting-overdue-project="'+E(p.id)+'"><b>'+E(p.project_code||'Code non renseigné')+' — '+E(projectTitle(p)||'Intitulé non renseigné')+'</b><small>Année : '+E(p.initial_programming_year||'—')+' · État : '+E(statusLabel(p.operational_status))+'</small></button>').join(''):'<div class="overdue-empty">Aucun projet concerné pour ce filtre.</div>');
+  overdueHint.addEventListener('click',e=>{if(e.target.closest('[data-meeting-overdue-project]'))return;const opened=overdueTooltip.classList.contains('hidden');overdueTooltip.classList.toggle('hidden',!opened);overdueHint.setAttribute('aria-expanded',String(opened));});
+  overdueTooltip.querySelectorAll('[data-meeting-overdue-project]').forEach(button=>button.addEventListener('click',()=>openProject(button.dataset.meetingOverdueProject,'view').catch(error=>alert(error.message))));
+ }
  setText('.kpi-teal small',(currentLang==='ar'?'نسبة الإنجاز ':'Taux de réalisation ')+pct(total?done/total*100:0));
  setText('.kpi-red .late-count-line small',(currentLang==='ar'?'من أصل ':'sur ')+rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length+(currentLang==='ar'?' مشروع بدأ':' projets démarrés'));
- setText('.kpi-red .late-progress-track + small',pct(rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length?late.length/rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length*100:0)+' des projets en cours');
+ setText('.kpi-red .late-progress-track + small',pct(rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length?late.length/rows.filter(p=>effectiveProjectStatus(p)==='in_progress').length*100:0)+(currentLang==='ar'?' من المشاريع الجارية':' des projets en cours'));
  setText('.kpi-green small',money(spent)+' / '+money(budget));
  const annualSubs=clone.querySelectorAll('.kpi-indigo small');if(annualSubs[0])annualSubs[0].textContent=(currentLang==='ar'?'مدفوعات السنة / الاعتمادات المتاحة':'Paiements de l’exercice / crédit disponible')+' · '+money(annualPayments)+' / '+money(annualAvailable);if(annualSubs[1])annualSubs[1].textContent=(currentLang==='ar'?'المشاريع ذات المعطيات السنوية: ':'Projets avec données annuelles reconstituées : ')+annualRows.length+' / '+rows.length;
  setText('.kpi-navy small',currentLang==='ar'?provisional.length+' مشروع منجز دون غلق نهائي':provisional.length+' projet(s) achevé(s) non clôturé(s)');
