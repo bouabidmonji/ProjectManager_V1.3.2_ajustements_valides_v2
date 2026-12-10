@@ -97,11 +97,11 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const yearPayments2026=manual2026!==null?manual2026:(paymentCountsByYear.get(2026)>0?detailed2026:Math.max(0,calculated2026));
  let reconciliationWarning=null;
  if(hasLegacyGlobal&&baselineExists&&baseline>legacyGlobal)reconciliationWarning='Les paiements antérieurs à 2026 dépassent le consommé global de référence.';
- else if(hasLegacyGlobal&&manual2026===null&&paymentCountsByYear.get(2026)>0&&Math.abs(detailed2026-calculated2026)>0.0005)reconciliationWarning='Le total des paiements détaillés de 2026 diffère du montant déduit du consommé global.';
+ else if(hasLegacyGlobal&&baselineExists&&paymentCountsByYear.get(2026)>0&&Math.abs(detailed2026-(legacyGlobal-baseline))>0.0005)reconciliationWarning='Le total des paiements détaillés de 2026 est différent du consommé historique de référence : vérifiez la ventilation historique et annuelle.';
  else if(manual2026!==null&&paymentCountsByYear.get(2026)>0&&Math.abs(detailed2026-manual2026)>0.0005)reconciliationWarning='La correction manuelle 2026 diffère du total des paiements détaillés.';
  const annualPaymentsByYear=new Map(paymentsByYear);
  annualPaymentsByYear.set(2026,yearPayments2026);
- const globalAtEnd2026=hasLegacyGlobal?legacyGlobal:baseline+yearPayments2026;
+ const globalAtEnd2026=baseline+yearPayments2026;
  const futureMovements=[...movementsByYear.entries()].filter(([y])=>y>2026).reduce((n,[,v])=>n+v,0);
  const creditAtEnd2026=Number(project.updated_cost||0)-futureMovements;
  const available2026=creditAtEnd2026-baseline;
