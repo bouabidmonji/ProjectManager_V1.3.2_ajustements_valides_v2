@@ -216,8 +216,8 @@ app.get('/api/assignees',authRequired,async(_req,res)=>{const q=await pool.query
 app.post('/api/projects/:id/consultation-closeout',authRequired,allow('admin','finance'),async(req,res)=>{const b=req.body||{},closureDate=String(b.closure_date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(closureDate))return res.status(400).json({error:'La date de clôture financière est obligatoire.'});const c=await pool.connect();try{await c.query('BEGIN');const p=await c.query("SELECT id,procedure_type,final_payment_date,legacy_payload FROM projects WHERE id::text=$1 OR project_code=$1 FOR UPDATE",[req.params.id]);if(!p.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'Projet introuvable.'});}const project=p.rows[0],legacy=project.legacy_payload||{},type=String(project.procedure_type||legacy.type_procedure||'').toLowerCase();if(!type.includes('consult')){await c.query('ROLLBACK');return res.status(400).json({error:'Cette clôture simplifiée est réservée aux consultations.'});}const latest=await c.query('SELECT MAX(payment_date) last_payment_date FROM project_payments WHERE project_id=$1',[project.id]);const latestDate=isoDate(latest.rows[0].last_payment_date);const effectivePayment=isoDate(latestDate||project.final_payment_date||legacy.date_reglement_definitif||b.final_payment_date);if(!effectivePayment){await c.query('ROLLBACK');return res.status(400).json({error:'La date du dernier paiement est introuvable. Enregistrez un paiement ou renseignez sa date.'});}const paymentDate=effectivePayment;if(closureDate<paymentDate){await c.query('ROLLBACK');return res.status(400).json({error:'La clôture ne peut pas précéder le dernier paiement ('+paymentDate+').'});}const updated=await c.query('UPDATE projects SET final_payment_date=$1::date,closure_date=$2::date,updated_at=now() WHERE id=$3 RETURNING *',[paymentDate,closureDate,project.id]);await c.query("INSERT INTO project_history(project_id,user_id,event_type,summary,before_data,after_data) VALUES($1,$2,'consultation_closed',$3,$4,$5)",[project.id,req.user.id,'Clôture financière de la consultation : dernier paiement '+paymentDate+' ; clôture '+closureDate,JSON.stringify({final_payment_date:project.final_payment_date,closure_date:project.closure_date}),JSON.stringify({final_payment_date:paymentDate,closure_date:closureDate})]);await c.query("INSERT INTO audit_logs(user_id,action,entity_type,entity_id,details) VALUES($1,'closeout','project',$2,$3)",[req.user.id,String(project.id),JSON.stringify({procedure_type:'consultation',final_payment_date:paymentDate,closure_date:closureDate})]);await c.query('COMMIT');res.json({...updated.rows[0],...closeoutInfo({...updated.rows[0],last_payment_date:latestDate||paymentDate})});}catch(e){await c.query('ROLLBACK');console.error(e);res.status(500).json({error:'Enregistrement de la clôture financière impossible.'});}finally{c.release();}});
 
 app.put('/api/projects/:id/annual-payment-baseline',authRequired,allow('admin','finance'),async(req,res)=>{
- const amount=Number(req.body?.payments_before_year),note=String(req.body?.note||'').trim();
- if(!Number.isFinite(amount)||amount<0)return res.status(400).json({error:'Le montant des paiements antérieurs doit être positif ou nul.'});
+ const amountRaw=req.body?.payments_before_year;let amountUnits;try{amountUnits=toMoneyUnits(amountRaw);}catch(_){return res.status(400).json({error:'Le montant des paiements antérieurs est invalide.'});}const amount=fromMoneyUnits(amountUnits),amountSql=formatMoneyUnits(amountUnits),note=String(req.body?.note||'').trim();
+ if(amountUnits<0n)return res.status(400).json({error:'Le montant des paiements antérieurs doit être positif ou nul.'});
  const c=await pool.connect();
  try{
   await c.query('BEGIN');
@@ -227,9 +227,9 @@ app.put('/api/projects/:id/annual-payment-baseline',authRequired,allow('admin','
   if(locked.rowCount&&locked.rows[0].closed_at){await c.query('ROLLBACK');return res.status(409).json({error:'L’exercice 2026 est clôturé. Les données historiques ne peuvent plus être modifiées.'});}
   await c.query(`INSERT INTO project_annual_payment_baselines(project_id,fiscal_year,payments_before_year,note,entered_by,updated_at)
    VALUES($1,2026,$2,$3,$4,now()) ON CONFLICT(project_id,fiscal_year) DO UPDATE SET payments_before_year=EXCLUDED.payments_before_year,note=EXCLUDED.note,entered_by=EXCLUDED.entered_by,updated_at=now()`,
-   [p.rows[0].id,amount,note||null,req.user.id]);
+   [p.rows[0].id,amountSql,note||null,req.user.id]);
   await c.query("INSERT INTO project_history(project_id,user_id,event_type,summary,after_data) VALUES($1,$2,'annual_payment_baseline_set',$3,$4)",
-   [p.rows[0].id,req.user.id,'Reconstitution des paiements antérieurs à 2026 : '+amount.toFixed(3)+' DT',JSON.stringify({fiscal_year:2026,payments_before_year:amount,note})]);
+   [p.rows[0].id,req.user.id,'Reconstitution des paiements antérieurs à 2026 : '+amountSql+' DT',JSON.stringify({fiscal_year:2026,payments_before_year:amount,note})]);
   const annual=await calculateAnnualFinancials(c,p.rows[0],2026);
   await c.query('COMMIT');res.json({ok:true,annual});
  }catch(e){await c.query('ROLLBACK');console.error('Référence annuelle des paiements impossible:',e);res.status(500).json({error:'Enregistrement de la référence annuelle impossible.'});}
@@ -238,9 +238,9 @@ app.put('/api/projects/:id/annual-payment-baseline',authRequired,allow('admin','
 
 app.put('/api/projects/:id/annual-payment-2026',authRequired,allow('admin','finance'),async(req,res)=>{
  const raw=req.body?.year_payments_manual;
- const amount=raw===null||raw===undefined||String(raw).trim()===''?null:Number(raw);
+ let amountUnits=null;try{amountUnits=raw===null||raw===undefined||String(raw).trim()===''?null:toMoneyUnits(raw);}catch(_){return res.status(400).json({error:'Le montant corrigé des paiements 2026 est invalide.'});}const amount=amountUnits===null?null:fromMoneyUnits(amountUnits),amountSql=amountUnits===null?null:formatMoneyUnits(amountUnits);
  const note=String(req.body?.note||'').trim();
- if(amount!==null&&(!Number.isFinite(amount)||amount<0))return res.status(400).json({error:'Le montant corrigé des paiements 2026 doit être positif ou nul.'});
+ if(amountUnits!==null&&amountUnits<0n)return res.status(400).json({error:'Le montant corrigé des paiements 2026 doit être positif ou nul.'});
  const c=await pool.connect();
  try{
   await c.query('BEGIN');
@@ -251,9 +251,9 @@ app.put('/api/projects/:id/annual-payment-2026',authRequired,allow('admin','fina
   await c.query(`INSERT INTO project_annual_payment_adjustments(project_id,fiscal_year,year_payments_manual,note,entered_by,updated_at)
    VALUES($1,2026,$2,$3,$4,now())
    ON CONFLICT(project_id,fiscal_year) DO UPDATE SET year_payments_manual=EXCLUDED.year_payments_manual,note=EXCLUDED.note,entered_by=EXCLUDED.entered_by,updated_at=now()`,
-   [p.rows[0].id,amount,note||null,req.user.id]);
+   [p.rows[0].id,amountSql,note||null,req.user.id]);
   await c.query("INSERT INTO project_history(project_id,user_id,event_type,summary,after_data) VALUES($1,$2,'annual_payment_2026_adjusted',$3,$4)",
-   [p.rows[0].id,req.user.id,amount===null?'Suppression de la correction manuelle des paiements 2026':'Correction manuelle des paiements 2026 : '+amount.toFixed(3)+' DT',JSON.stringify({fiscal_year:2026,year_payments_manual:amount,note})]);
+   [p.rows[0].id,req.user.id,amount===null?'Suppression de la correction manuelle des paiements 2026':'Correction manuelle des paiements 2026 : '+amountSql+' DT',JSON.stringify({fiscal_year:2026,year_payments_manual:amount,note})]);
   const annual=await calculateAnnualFinancials(c,p.rows[0],2026);
   await c.query('COMMIT');res.json({ok:true,annual});
  }catch(e){await c.query('ROLLBACK');console.error('Correction manuelle des paiements 2026 impossible:',e);res.status(500).json({error:'Enregistrement de la correction des paiements 2026 impossible.'});}
