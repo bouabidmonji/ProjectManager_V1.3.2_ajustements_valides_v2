@@ -114,15 +114,18 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const source2026=manual2026!==null?'manual':(paymentCountsByYear.get(2026)>0?'detailed':'difference');
  const yearPayments2026=manual2026!==null?manual2026:(paymentCountsByYear.get(2026)>0?detailed2026:(calculated2026>0n?calculated2026:0n));
  let reconciliationWarning=null;
- if(hasLegacyGlobal&&baselineExists&&baseline>legacyGlobal)reconciliationWarning='Les paiements antérieurs à 2026 dépassent le consommé global de référence.';
- 
- else if(manual2026!==null&&paymentCountsByYear.get(2026)>0&&Math.abs(detailed2026-manual2026)>0.0005)reconciliationWarning='La correction manuelle 2026 diffère du total des paiements détaillés.';
+ if(hasLegacyGlobal&&baselineExists&&baseline>legacyUnits)reconciliationWarning='Les paiements antérieurs à 2026 dépassent le consommé global de référence.';
+ else if(hasLegacyGlobal&&manual2026===null&&paymentCountsByYear.get(2026)>0&&detailed2026!==(incrementalPaymentsByYear.get(2026)||0n))reconciliationWarning='Le total des paiements 2026 ne concorde pas avec le consommé global de référence ; vérifier les paiements déjà inclus.';
+ else if(manual2026!==null&&paymentCountsByYear.get(2026)>0&&detailed2026!==manual2026)reconciliationWarning='La correction manuelle 2026 diffère du total des paiements détaillés.';
  const annualPaymentsByYear=new Map(paymentsByYear);
  annualPaymentsByYear.set(2026,yearPayments2026);
- const globalAtEnd2026=baseline+yearPayments2026;
- const futureMovements=[...movementsByYear.entries()].filter(([y])=>y>2026).reduce((n,[,v])=>n+v,0);
- const creditAtEnd2026=Number(project.updated_cost||0)-futureMovements;
- const available2026=creditAtEnd2026-baseline;
+ const incremental2026=incrementalPaymentsByYear.get(2026)||0n;
+ const globalAtEnd2026=hasLegacyGlobal?legacyUnits+incremental2026:baseline+yearPayments2026;
+ const movementRows=movementsQ.rows.map(x=>[Number(x.fiscal_year),toMoneyUnits(x.total||0)]);
+ const futureMovements=sumMoneyUnits(movementRows.filter(([y])=>y>2026).map(([,v])=>v));
+ const updatedCostUnits=toMoneyUnits(project.updated_cost||0);
+ const creditAtEnd2026=updatedCostUnits-futureMovements>0n?updatedCostUnits-futureMovements:0n;
+ const available2026=creditAtEnd2026-baseline>0n?creditAtEnd2026-baseline:0n;
  if(!reconciliationWarning&&available2026<yearPayments2026)reconciliationWarning='Les paiements de 2026 dépassent le crédit disponible pour cet exercice.';
  let closeBalance=creditAtEnd2026-globalAtEnd2026,result=null;
  const history=[];
