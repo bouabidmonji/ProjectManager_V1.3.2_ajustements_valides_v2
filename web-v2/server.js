@@ -138,17 +138,17 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const available=y===2026?available2026:(opening+netMovements>0n?opening+netMovements:0n);
   const paid=annualPaymentsByYear.get(y)||0n;
   const incrementalPaid=incrementalPaymentsByYear.get(y)||0n;
-  const priorPaid=baseline+sumMoneyUnits([...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<y).map(([,v])=>v));
+  const priorPaid=baseline+sumMoneyUnits([...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<y).map(([py,v])=>hasLegacyGlobal?(incrementalPaymentsByYear.get(py)||0n):v));
   const globalConsumed=y===2026?globalAtEnd2026:globalAtEnd2026+sumMoneyUnits([...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=y).map(([,v])=>v));
   const consumedDuringYear=y===2026?globalConsumed-baseline:incrementalPaid;
   const rawBalance=available-consumedDuringYear;
   const calculatedBalance=rawBalance>0n?rawBalance:0n;
   const awardedUnits=toMoneyUnits(project.awarded_amount||0);
-  const definitiveResidualUnits=updatedCostUnits-awardedUnits>0n?updatedCostUnits-awardedUnits:0n;
-  const closeout=closeoutInfo(project);
-  const closeoutResidualUnits=closeout.financially_closed&&!(awardedUnits>0n&&globalConsumed>=awardedUnits)?toMoneyUnits(project.realized_resources||0)-globalConsumed:0n;
-  const closeoutResidual=closeoutResidualUnits>0n?closeoutResidualUnits:0n;
   const contractSettled=awardedUnits>0n&&globalConsumed>=awardedUnits;
+  const definitiveResidualUnits=contractSettled?calculatedBalance:0n;
+  const closeout=closeoutInfo(project);
+  const closeoutResidualUnits=closeout.financially_closed&&!contractSettled?toMoneyUnits(project.realized_resources||0)-globalConsumed:0n;
+  const closeoutResidual=closeoutResidualUnits>0n?closeoutResidualUnits:0n;
   const closedByYear=closeout.financially_closed&&closeout.closure_date&&closeout.closure_date<=String(y)+'-12-31';
   const isFinanciallyClosed=contractSettled||closedByYear;
   const closing=isFinanciallyClosed?0n:calculatedBalance;
@@ -162,7 +162,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   }
   closeBalance=closing;history.push(row);if(y===year)result=row;
  }
- const priorPayments=baseline+sumMoneyUnits([...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<year).map(([,v])=>v));
+ const priorPayments=baseline+sumMoneyUnits([...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<year).map(([py,v])=>hasLegacyGlobal?(incrementalPaymentsByYear.get(py)||0n):v));
  const yearPayments=annualPaymentsByYear.get(year)||0n;
  const globalConsumed=year===2026?globalAtEnd2026:globalAtEnd2026+sumMoneyUnits([...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=year).map(([,v])=>v));
  return {...(result||{}),fiscal_year:year,payments_before_year:fromMoneyUnits(priorPayments),year_payments:fromMoneyUnits(yearPayments),global_consumed_credits:fromMoneyUnits(globalConsumed),annual_opening_credit:complete?Number(result?.opening_credit||0):null,annual_new_credit:complete?Number(result?.new_credit||0):null,annual_credit_withdrawals:complete?Number(result?.credit_withdrawals||0):null,annual_net_credit_movements:complete?Number(result?.net_credit_movements||0):null,annual_available_credit:complete?Number(result?.available_credit||0):null,credit_remaining:complete?Number(result?.closing_balance||0):null,definitive_reallocation_residual:complete?Number(result?.definitive_reallocation_residual||0):null,closeout_reallocation_residual:complete?Number(result?.closeout_reallocation_residual||0):null,financially_closed:!!result?.financially_closed,contract_settled:!!result?.contract_settled,annual_consumption_rate:!complete||result?.annual_consumption_rate===null||result?.annual_consumption_rate===undefined?null:Number(result.annual_consumption_rate),is_complete:complete,baseline_set:baselineExists||createdYear>=2025,baseline_amount:fromMoneyUnits(baseline),baseline_note:baselineExists?baselineQ.rows[0].note:null,baseline_locked:!!(closedQ.rowCount&&closedQ.rows[0].closed_at)||(complete&&year>2026),manual_year_payments:manual2026===null?null:fromMoneyUnits(manual2026),manual_year_payments_note:adjustmentQ.rowCount?adjustmentQ.rows[0].note:null,calculated_year_payments:fromMoneyUnits(calculated2026>0n?calculated2026:0n),detailed_year_payments:fromMoneyUnits(detailed2026),year_payments_source:year===2026?source2026:'detailed',reconciliation_warning:reconciliationWarning,annual_history:history};
