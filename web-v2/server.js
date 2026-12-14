@@ -141,8 +141,6 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const priorPaid=baseline+sumMoneyUnits([...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<y).map(([py,v])=>hasLegacyGlobal?(incrementalPaymentsByYear.get(py)||0n):v));
   const globalConsumed=y===2026?globalAtEnd2026:globalAtEnd2026+sumMoneyUnits([...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=y).map(([,v])=>v));
   const consumedDuringYear=y===2026?globalConsumed-baseline:incrementalPaid;
-  const rawBalance=available-consumedDuringYear;
-  const calculatedBalance=rawBalance>0n?rawBalance:0n;
   const awardedUnits=toMoneyUnits(project.awarded_amount||0);
   const initialUnits=toMoneyUnits(project.initial_cost||0);
   const adjudicationResidualRaw=initialUnits-awardedUnits;
@@ -153,7 +151,8 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const closeoutResidualUnits=closedByYear?awardedUnits-globalConsumed:0n;
   const closeoutResidual=closeoutResidualUnits>0n?closeoutResidualUnits:0n;
   const isFinanciallyClosed=contractSettled||closedByYear;
-  const closing=isFinanciallyClosed?0n:calculatedBalance;
+  const provisionalBalanceUnits=awardedUnits-globalConsumed;
+  const closing=isFinanciallyClosed?0n:(provisionalBalanceUnits>0n?provisionalBalanceUnits:0n);
   const row={fiscal_year:y,opening_credit:fromMoneyUnits(isFinanciallyClosed?0n:opening),new_credit:fromMoneyUnits(isFinanciallyClosed?0n:(creditsInByYear.get(y)||0n)),credit_withdrawals:fromMoneyUnits(isFinanciallyClosed?0n:(creditsOutByYear.get(y)||0n)),net_credit_movements:fromMoneyUnits(isFinanciallyClosed?0n:netMovements),available_credit:fromMoneyUnits(isFinanciallyClosed?0n:available),payments_before_year:fromMoneyUnits(priorPaid),year_payments:fromMoneyUnits(paid),closing_balance:fromMoneyUnits(closing),credit_remaining:fromMoneyUnits(closing),definitive_reallocation_residual:fromMoneyUnits(definitiveResidualUnits),closeout_reallocation_residual:fromMoneyUnits(closeoutResidual),financially_closed:closeout.financially_closed,contract_settled:contractSettled,annual_consumption_rate:updatedCostUnits>0n?fromMoneyUnits(paid)/fromMoneyUnits(updatedCostUnits)*100:null,global_consumed_credits:fromMoneyUnits(globalConsumed),is_complete:complete};
   if(complete){
    await db.query('INSERT INTO project_annual_financials(project_id,fiscal_year,opening_credit,net_credit_movements,available_credit,payments_before_year,year_payments,closing_balance,annual_consumption_rate,global_consumed_credits,is_complete,closed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,TRUE,CASE WHEN $11 THEN now() ELSE NULL END) ON CONFLICT(project_id,fiscal_year) DO UPDATE SET opening_credit=EXCLUDED.opening_credit,net_credit_movements=EXCLUDED.net_credit_movements,available_credit=EXCLUDED.available_credit,payments_before_year=EXCLUDED.payments_before_year,year_payments=EXCLUDED.year_payments,closing_balance=EXCLUDED.closing_balance,annual_consumption_rate=EXCLUDED.annual_consumption_rate,global_consumed_credits=EXCLUDED.global_consumed_credits,is_complete=TRUE,calculated_at=now(),closed_at=CASE WHEN $11 THEN COALESCE(project_annual_financials.closed_at,now()) ELSE project_annual_financials.closed_at END',
