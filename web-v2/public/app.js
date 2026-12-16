@@ -78,9 +78,8 @@ function renderAnnualFinancialSummary(projects){
   const a=p.annual_summary||{},ok=!!p.annual_is_complete;
   const net=Number(p.annual_net_credit_movements??a.net_credit_movements??0);
   const available=Number(p.annual_available_credit??a.available_credit??0);
-  const isFirstYear=Number(a.fiscal_year)===2026;
-  const opening=Number(isFirstYear?0:(p.annual_opening_credit??a.opening_credit??0));
-  const exerciseCredit=Number(isFirstYear?available:net);
+  const opening=Number(a.fiscal_year===2026?Math.max(0,available-net):(p.annual_opening_credit??a.opening_credit??0));
+  const exerciseCredit=net;
   const totalAvailable=opening+exerciseCredit;
   const prior=Number(a.payments_before_year??0),paid=Number(p.year_payments??a.year_payments??0);
   const consumed=prior+paid;
