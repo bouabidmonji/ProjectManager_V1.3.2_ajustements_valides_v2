@@ -100,13 +100,13 @@ function renderAnnualFinancialSummary(projects){
  for(const [code,items] of groups){
   const chapter=code==='__unassigned__'?(ar?'فصل غير محدد':'Chapitre non renseigné'):settingsLabel('project_category',code);
   const {totals,complete}=sumMetrics(items);
-  body+='<tr class="annual-chapter-row"><th colspan="2"><button type="button" class="annual-chapter-toggle" data-chapter-toggle="'+esc(code)+'" aria-expanded="false"><span class="annual-chapter-name">＋ '+(ar?'الفصل الميزانياتي':'Chapitre budgétaire')+' '+esc(code==='__unassigned__'?'—':code)+' — '+esc(chapter)+'</span><small class="annual-chapter-count">'+items.length+' '+(ar?'مشروع':'projet(s)')+'</small></button></th>'+keys.map(k=>'<td class="numeric annual-chapter-value">'+(k==='rate'?(totals.rate===null?'—':pct(totals.rate)):fmt(totals[k]))+'</td>').join('')+'<td class="annual-chapter-coverage">'+complete+' / '+items.length+' '+(ar?'مكتمل':'complets')+'</td></tr>';
+  body+='<tr class="annual-chapter-row"><th colspan="2"><button type="button" class="annual-chapter-toggle" data-chapter-toggle="'+esc(code)+'" aria-expanded="false"><span class="annual-chapter-name">＋ '+(ar?'الفصل الميزانياتي':'Chapitre budgétaire')+' '+esc(code==='__unassigned__'?'—':code)+' — '+esc(chapter)+'</span><small class="annual-chapter-count">'+items.length+' '+(ar?'مشروع':'projet(s)')+' · '+complete+'/'+items.length+' '+(ar?'معطيات مكتملة':'données complètes')+'</small></button></th>'+keys.map(k=>'<td class="numeric annual-chapter-value">'+(k==='rate'?(totals.rate===null?'—':pct(totals.rate)):fmt(totals[k]))+'</td>').join('')+'</tr>';
   body+=items.map(p=>{
    const m=metrics(p);
    return '<tr class="annual-project-row" data-chapter="'+esc(code)+'" hidden><td><b>'+esc(p.project_code||'—')+'</b></td><td>'+esc(projectTitle(p)||'—')+'</td>'+
     '<td class="numeric">'+(m.ok?fmt(m.opening):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.exerciseCredit):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.totalAvailable):'—')+'</td>'+
     '<td class="numeric">'+(m.ok?fmt(m.prior):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.paid):'—')+'</td><td class="numeric">'+(m.ok&&m.rate!==null?pct(m.rate):'—')+'</td>'+
-    '<td class="numeric">'+(m.ok?fmt(m.consumed):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.carry):'—')+'</td><td>'+(m.ok?(ar?'مكتملة':'Complètes'):(ar?'غير مكتملة':'À compléter'))+'</td></tr>';
+    '<td class="numeric">'+(m.ok?fmt(m.consumed):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.carry):'—')+'</td></tr>';
   }).join('');
  }
  $('#annualSummaryRows').innerHTML=body||'<tr><td colspan="11" class="muted">'+(ar?'لا توجد مشاريع':'Aucun projet')+'</td></tr>';
