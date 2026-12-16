@@ -126,7 +126,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const updatedCostUnits=toMoneyUnits(project.updated_cost||0);
  const initialCostUnits=toMoneyUnits(project.initial_cost||0);
  // Un projet nouvellement programmé peut ne pas encore avoir de coût actualisé : retenir alors son montant initial.
- const budgetUnits=updatedCostUnits>0n?updatedCostUnits:initialCostUnits;
+ const budgetUnits=updatedCostUnits>0n?updatedCostUnits:(createdYear<=2026?initialCostUnits:0n);
  const creditAtEnd2026=budgetUnits-futureMovements>0n?budgetUnits-futureMovements:0n;
  const available2026=creditAtEnd2026-baseline>0n?creditAtEnd2026-baseline:0n;
  if(!reconciliationWarning&&available2026<yearPayments2026)reconciliationWarning='Les paiements de 2026 dépassent le crédit disponible pour cet exercice.';
@@ -139,8 +139,8 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const netMovements=movementsByYear.get(y)||0n;
   // En 2026, un projet programmé à partir de 2026 porte son crédit initial dans l'exercice, pas en report.
   // Pour les projets antérieurs, le disponible après paiements antérieurs se décompose en report + mouvements 2026.
-  const opening=y===2026?(createdYear>=2026?0n:(available2026-netMovements>0n?available2026-netMovements:0n)):(closeBalance>0n?closeBalance:0n);
-  const exerciseCredit=y===2026?(createdYear>=2026?available2026:(creditsInByYear.get(y)||0n)-(creditsOutByYear.get(y)||0n)):(creditsInByYear.get(y)||0n);
+  const opening=y===2026?(createdYear===2026?0n:(available2026-netMovements>0n?available2026-netMovements:0n)):(closeBalance>0n?closeBalance:0n);
+  const exerciseCredit=y===2026?(createdYear===2026?available2026:(creditsInByYear.get(y)||0n)-(creditsOutByYear.get(y)||0n)):(creditsInByYear.get(y)||0n);
   const available=y===2026?available2026:(opening+netMovements>0n?opening+netMovements:0n);
   const paid=annualPaymentsByYear.get(y)||0n;
   const incrementalPaid=incrementalPaymentsByYear.get(y)||0n;
