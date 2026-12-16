@@ -148,7 +148,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const globalConsumed=y===2026?globalAtEnd2026:globalAtEnd2026+sumMoneyUnits([...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=y).map(([,v])=>v));
   const consumedDuringYear=y===2026?globalConsumed-baseline:incrementalPaid;
   const awardedUnits=toMoneyUnits(project.awarded_amount||0);
-  const actualizedUnits=updatedCostUnits;
+  const actualizedUnits=budgetUnits;
   const initialUnits=toMoneyUnits(project.initial_cost||0);
   const adjudicationResidualRaw=initialUnits-awardedUnits;
   const definitiveResidualUnits=adjudicationResidualRaw>0n?adjudicationResidualRaw:0n;
