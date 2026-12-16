@@ -18,3 +18,8 @@ CREATE TABLE IF NOT EXISTS project_amendments (
 );
 CREATE INDEX IF NOT EXISTS idx_project_amendments_project_date
   ON project_amendments(project_id, signed_date, id);
+
+-- Le crédit actualisé devient le montant adjugé augmenté du cumul des avenants.
+UPDATE projects p
+SET updated_cost = COALESCE(p.awarded_amount, 0)
+WHERE p.updated_cost IS DISTINCT FROM COALESCE(p.awarded_amount, 0);
