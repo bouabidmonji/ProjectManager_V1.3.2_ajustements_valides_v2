@@ -127,6 +127,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  // Le report reprend le crédit actualisé diminué des paiements effectués avant 2026.
  // Pour un projet 2026 sans coût actualisé, retenir son crédit initial.
  const budgetUnits=updatedCostUnits>0n?updatedCostUnits:(createdYear<=2026?initialCostUnits:0n);
+ const creditAtEnd2026=budgetUnits;
  const available2026=budgetUnits-baseline>0n?budgetUnits-baseline:0n;
  if(!reconciliationWarning&&available2026<yearPayments2026)reconciliationWarning='Les paiements de 2026 dépassent le crédit disponible pour cet exercice.';
  let closeBalance=creditAtEnd2026-globalAtEnd2026,result=null;
