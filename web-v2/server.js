@@ -124,7 +124,10 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const movementRows=movementsQ.rows.map(x=>[Number(x.fiscal_year),toMoneyUnits(x.total||0)]);
  const futureMovements=sumMoneyUnits(movementRows.filter(([y])=>y>2026).map(([,v])=>v));
  const updatedCostUnits=toMoneyUnits(project.updated_cost||0);
- const creditAtEnd2026=updatedCostUnits-futureMovements>0n?updatedCostUnits-futureMovements:0n;
+ const initialCostUnits=toMoneyUnits(project.initial_cost||0);
+ // Un projet nouvellement programmé peut ne pas encore avoir de coût actualisé : retenir alors son montant initial.
+ const budgetUnits=updatedCostUnits>0n?updatedCostUnits:initialCostUnits;
+ const creditAtEnd2026=budgetUnits-futureMovements>0n?budgetUnits-futureMovements:0n;
  const available2026=creditAtEnd2026-baseline>0n?creditAtEnd2026-baseline:0n;
  if(!reconciliationWarning&&available2026<yearPayments2026)reconciliationWarning='Les paiements de 2026 dépassent le crédit disponible pour cet exercice.';
  let closeBalance=creditAtEnd2026-globalAtEnd2026,result=null;
@@ -134,7 +137,10 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const creditsOutByYear=new Map(movementsQ.rows.map(x=>[Number(x.fiscal_year),toMoneyUnits(x.credits_out||0)]));
  for(let y=2026;y<=year;y++){
   const netMovements=movementsByYear.get(y)||0n;
-  const opening=y===2026?0n:(closeBalance>0n?closeBalance:0n);
+  // En 2026, un projet programmé à partir de 2026 porte son crédit initial dans l'exercice, pas en report.
+  // Pour les projets antérieurs, le disponible après paiements antérieurs se décompose en report + mouvements 2026.
+  const opening=y===2026?(createdYear>=2026?0n:(available2026-netMovements>0n?available2026-netMovements:0n)):(closeBalance>0n?closeBalance:0n);
+  const exerciseCredit=y===2026?(createdYear>=2026?available2026:(creditsInByYear.get(y)||0n)-(creditsOutByYear.get(y)||0n)):(creditsInByYear.get(y)||0n);
   const available=y===2026?available2026:(opening+netMovements>0n?opening+netMovements:0n);
   const paid=annualPaymentsByYear.get(y)||0n;
   const incrementalPaid=incrementalPaymentsByYear.get(y)||0n;
@@ -154,7 +160,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const isFinanciallyClosed=contractSettled||closedByYear;
   const provisionalBalanceUnits=actualizedUnits-globalConsumed;
   const closing=isFinanciallyClosed?0n:(provisionalBalanceUnits>0n?provisionalBalanceUnits:0n);
-  const row={fiscal_year:y,opening_credit:fromMoneyUnits(isFinanciallyClosed?0n:opening),new_credit:fromMoneyUnits(isFinanciallyClosed?0n:(creditsInByYear.get(y)||0n)),credit_withdrawals:fromMoneyUnits(isFinanciallyClosed?0n:(creditsOutByYear.get(y)||0n)),net_credit_movements:fromMoneyUnits(isFinanciallyClosed?0n:netMovements),available_credit:fromMoneyUnits(isFinanciallyClosed?0n:available),payments_before_year:fromMoneyUnits(priorPaid),year_payments:fromMoneyUnits(paid),closing_balance:fromMoneyUnits(closing),credit_remaining:fromMoneyUnits(closing),definitive_reallocation_residual:fromMoneyUnits(definitiveResidualUnits),closeout_reallocation_residual:fromMoneyUnits(closeoutResidual),financially_closed:closeout.financially_closed,contract_settled:contractSettled,annual_consumption_rate:updatedCostUnits>0n?fromMoneyUnits(paid)/fromMoneyUnits(updatedCostUnits)*100:null,global_consumed_credits:fromMoneyUnits(globalConsumed),is_complete:complete};
+  const row={fiscal_year:y,opening_credit:fromMoneyUnits(isFinanciallyClosed?0n:opening),new_credit:fromMoneyUnits(isFinanciallyClosed?0n:exerciseCredit),credit_withdrawals:fromMoneyUnits(isFinanciallyClosed?0n:(creditsOutByYear.get(y)||0n)),net_credit_movements:fromMoneyUnits(isFinanciallyClosed?0n:netMovements),available_credit:fromMoneyUnits(isFinanciallyClosed?0n:available),payments_before_year:fromMoneyUnits(priorPaid),year_payments:fromMoneyUnits(paid),closing_balance:fromMoneyUnits(closing),credit_remaining:fromMoneyUnits(closing),definitive_reallocation_residual:fromMoneyUnits(definitiveResidualUnits),closeout_reallocation_residual:fromMoneyUnits(closeoutResidual),financially_closed:closeout.financially_closed,contract_settled:contractSettled,annual_consumption_rate:updatedCostUnits>0n?fromMoneyUnits(paid)/fromMoneyUnits(updatedCostUnits)*100:null,global_consumed_credits:fromMoneyUnits(globalConsumed),is_complete:complete};
   if(complete){
    await db.query('INSERT INTO project_annual_financials(project_id,fiscal_year,opening_credit,net_credit_movements,available_credit,payments_before_year,year_payments,closing_balance,annual_consumption_rate,global_consumed_credits,is_complete,closed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,TRUE,CASE WHEN $11 THEN now() ELSE NULL END) ON CONFLICT(project_id,fiscal_year) DO UPDATE SET opening_credit=EXCLUDED.opening_credit,net_credit_movements=EXCLUDED.net_credit_movements,available_credit=EXCLUDED.available_credit,payments_before_year=EXCLUDED.payments_before_year,year_payments=EXCLUDED.year_payments,closing_balance=EXCLUDED.closing_balance,annual_consumption_rate=EXCLUDED.annual_consumption_rate,global_consumed_credits=EXCLUDED.global_consumed_credits,is_complete=TRUE,calculated_at=now(),closed_at=CASE WHEN $11 THEN COALESCE(project_annual_financials.closed_at,now()) ELSE project_annual_financials.closed_at END',
     [project.id,y,formatMoneyUnits(opening),formatMoneyUnits(netMovements),formatMoneyUnits(available),formatMoneyUnits(priorPaid),formatMoneyUnits(paid),formatMoneyUnits(closing),row.annual_consumption_rate,formatMoneyUnits(globalConsumed),y<year]);
