@@ -340,7 +340,7 @@ app.put('/api/projects/:id',authRequired,async(req,res)=>{const b=req.body||{},r
  const sets=[],vals=[],dateFields=new Set(['programming_date','start_date','blocked_date','planned_resumption_date','last_update_date','provisional_reception_date','definitive_reception_date','final_payment_date','closure_date']);for(const key of fields){let value=b[key];if(dateFields.has(key)&&value==='')value=null;vals.push(value);sets.push(key+'=$'+vals.length+(dateFields.has(key)?'::date':''));}
  vals.push(req.params.id);
  const q=await c.query('UPDATE projects SET '+sets.join(',')+',updated_at=now() WHERE id=toMoneyUnits(before.rows[0].updated_cost||0),nextCreditUnits=toMoneyUnits(q.rows[0].updated_cost||0),creditDeltaUnits=nextCreditUnits-previousCreditUnits,creditDelta=fromMoneyUnits(creditDeltaUnits);
- if(fields.includes('updated_cost')&&creditDelta!==0){
+ if((fields.includes('updated_cost')||fields.includes('awarded_amount'))&&creditDelta!==0){
   await c.query("INSERT INTO project_credit_movements(project_id,effective_date,movement_type,amount_delta,reference,source_entity,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)",[req.params.id,isoDate(new Date()),creditDeltaUnits>0n?'additional_credit':'credit_adjustment',formatMoneyUnits(creditDeltaUnits),'Modification du crédit actualisé','project_update',req.user.id]);
  }
  const changed=fields.filter(k=>JSON.stringify(before.rows[0][k]??null)!==JSON.stringify(q.rows[0][k]??null)).map(k=>({field:k,label:projectFieldLabels[k]||k,old_value:before.rows[0][k]??null,new_value:q.rows[0][k]??null}));
