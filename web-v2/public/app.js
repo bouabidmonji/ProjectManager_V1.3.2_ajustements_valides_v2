@@ -76,15 +76,13 @@ function renderAnnualFinancialSummary(projects){
  const fmt=v=>money(Number(v||0));
  const metrics=p=>{
   const a=p.annual_summary||{},ok=!!p.annual_is_complete;
-  const net=Number(p.annual_net_credit_movements??a.net_credit_movements??0);
-  const available=Number(p.annual_available_credit??a.available_credit??0);
-  const opening=Number(a.fiscal_year===2026?Math.max(0,available-net):(p.annual_opening_credit??a.opening_credit??0));
-  const exerciseCredit=net;
+  const opening=Number(p.annual_opening_credit??a.opening_credit??0);
+  const exerciseCredit=Number(p.annual_new_credit??a.new_credit??0);
   const totalAvailable=opening+exerciseCredit;
   const prior=Number(a.payments_before_year??0),paid=Number(p.year_payments??a.year_payments??0);
   const consumed=prior+paid;
   const rate=totalAvailable>0?paid/totalAvailable*100:null;
-  const carry=Number(p.updated_cost||0)-consumed;
+  const carry=Number(a.closing_balance??a.credit_remaining??0);
   return {ok,opening,exerciseCredit,totalAvailable,prior,paid,rate,consumed,carry};
  };
  const groups=new Map();
