@@ -109,7 +109,7 @@ function renderAnnualFinancialSummary(projects){
     '<td class="numeric">'+(m.ok?fmt(m.consumed):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.carry):'—')+'</td></tr>';
   }).join('');
  }
- $('#annualSummaryRows').innerHTML=body||'<tr><td colspan="11" class="muted">'+(ar?'لا توجد مشاريع':'Aucun projet')+'</td></tr>';
+ $('#annualSummaryRows').innerHTML=body||'<tr><td colspan="10" class="muted">'+(ar?'لا توجد مشاريع':'Aucun projet')+'</td></tr>';
  const toggleAll=$('#annualSummaryToggleAll');
  if(toggleAll){
   toggleAll.textContent=ar?'عرض كل التفاصيل':'Afficher tous les détails';
@@ -132,7 +132,7 @@ function renderAnnualFinancialSummary(projects){
   if(toggleAll){const all=[...tbody.querySelectorAll('[data-chapter-toggle]')].every(x=>x.getAttribute('aria-expanded')==='true');toggleAll.dataset.expanded=String(all);toggleAll.textContent=all?(ar?'إخفاء كل التفاصيل':'Masquer tous les détails'):(ar?'عرض كل التفاصيل':'Afficher tous les détails');}
  };
  const {totals,complete}=sumMetrics(rows);
- $('#annualSummaryFoot').innerHTML='<tr><th colspan="2">'+(ar?'المجموع العام':'Total général')+'</th>'+keys.map(k=>'<th class="numeric">'+(k==='rate'?(totals.rate===null?'—':pct(totals.rate)):fmt(totals[k]))+'</th>').join('')+'<th>'+(ar?complete.length+' / '+rows.length:' '+complete.length+' / '+rows.length+' complets')+'</th></tr>';
+ $('#annualSummaryFoot').innerHTML='<tr><th colspan="2">'+(ar?'المجموع العام':'Total général')+' · '+complete.length+'/'+rows.length+' '+(ar?'معطيات مكتملة':'données complètes')+'</th>'+keys.map(k=>'<th class="numeric">'+(k==='rate'?(totals.rate===null?'—':pct(totals.rate)):fmt(totals[k]))+'</th>').join('')+'</tr>';
 }
 function renderDashboard(){
  const year=$('#dashboardYear').value;
