@@ -90,14 +90,17 @@ function closeoutInfo(p){
 async function calculateAnnualFinancials(db, project, fiscalYear) {
  const year=Number(fiscalYear)||Number(isoDate(new Date()).slice(0,4));
  if(year<2026)return {fiscal_year:year,is_complete:false,annual_consumption_rate:null};
+ const createdYear=Number(project.initial_programming_year||0);
+ const targetedProjectCodes=new Set(['PM-2022-0003','PM-2022-0006','PM-2024-0008']);
+ const isTargetedProject=targetedProjectCodes.has(String(project.project_code||'').trim());
+ const excludedMovementIds=project.project_code==='PM-2022-0006'?[1]:project.project_code==='PM-2024-0008'?[3]:[];
  const [baselineQ,adjustmentQ,paymentsQ,movementsQ,closedQ]=await Promise.all([
   db.query('SELECT payments_before_year,note FROM project_annual_payment_baselines WHERE project_id=$1 AND fiscal_year=2026',[project.id]),
   db.query('SELECT year_payments_manual,note FROM project_annual_payment_adjustments WHERE project_id=$1 AND fiscal_year=2026',[project.id]),
   db.query("SELECT EXTRACT(YEAR FROM payment_date)::int AS fiscal_year,COUNT(*)::int AS payment_count,COALESCE(SUM(amount),0)::numeric AS total,COALESCE(SUM(amount) FILTER (WHERE included_in_legacy_consumed=FALSE),0)::numeric AS incremental_total FROM project_payments WHERE project_id=$1 GROUP BY 1",[project.id]),
-  db.query("SELECT EXTRACT(YEAR FROM effective_date)::int AS fiscal_year,COALESCE(SUM(amount_delta),0)::numeric AS total,COALESCE(SUM(amount_delta) FILTER (WHERE movement_type='additional_credit' AND amount_delta>0),0)::numeric AS credits_in,COALESCE(SUM(-amount_delta) FILTER (WHERE amount_delta<0),0)::numeric AS credits_out FROM project_credit_movements WHERE project_id=$1 GROUP BY 1",[project.id]),
+  db.query("SELECT EXTRACT(YEAR FROM effective_date)::int AS fiscal_year,COALESCE(SUM(amount_delta),0)::numeric AS total,COALESCE(SUM(amount_delta) FILTER (WHERE movement_type='additional_credit' AND amount_delta>0),0)::numeric AS credits_in,COALESCE(SUM(-amount_delta) FILTER (WHERE amount_delta<0),0)::numeric AS credits_out FROM project_credit_movements WHERE project_id=$1 AND NOT (id = ANY($2::bigint[])) GROUP BY 1",[project.id,excludedMovementIds]),
   db.query('SELECT closed_at FROM project_annual_financials WHERE project_id=$1 AND fiscal_year=2026',[project.id])
  ]);
- const createdYear=Number(project.initial_programming_year||0);
  const legacyUnits=toMoneyUnits(project.legacy_consumed_credits??project.consumed_credits??0);
  const hasLegacyGlobal=project.legacy_consumed_credits!==null&&project.legacy_consumed_credits!==undefined&&legacyUnits>0n;
  const paymentsByYear=new Map(paymentsQ.rows.map(x=>[Number(x.fiscal_year),toMoneyUnits(x.total||0)]));
@@ -124,11 +127,12 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const movementRows=movementsQ.rows.map(x=>[Number(x.fiscal_year),toMoneyUnits(x.total||0)]);
  const updatedCostUnits=toMoneyUnits(project.updated_cost||0);
  const initialCostUnits=toMoneyUnits(project.initial_cost||0);
- // Le report reprend le crédit actualisé diminué des paiements effectués avant 2026.
- // Pour un projet 2026 sans coût actualisé, retenir son crédit initial.
- const budgetUnits=updatedCostUnits>0n?updatedCostUnits:(createdYear<=2026?initialCostUnits:0n);
- const creditAtEnd2026=budgetUnits;
- const available2026=budgetUnits-baseline>0n?budgetUnits-baseline:0n;
+ const futureMovements=sumMoneyUnits(movementRows.filter(([y])=>y>2026).map(([,v])=>v));
+ // Les trois projets ciblés utilisent le crédit actualisé comme base du report.
+ // Pour les autres projets, on conserve la base historique de main.
+ const targetedBudgetUnits=updatedCostUnits>0n?updatedCostUnits:(createdYear<=2026?initialCostUnits:0n);
+ const creditAtEnd2026=isTargetedProject?targetedBudgetUnits:(updatedCostUnits-futureMovements>0n?updatedCostUnits-futureMovements:0n);
+ const available2026=creditAtEnd2026-baseline>0n?creditAtEnd2026-baseline:0n;
  if(!reconciliationWarning&&available2026<yearPayments2026)reconciliationWarning='Les paiements de 2026 dépassent le crédit disponible pour cet exercice.';
  let closeBalance=creditAtEnd2026-globalAtEnd2026,result=null;
  const history=[];
@@ -137,10 +141,10 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const creditsOutByYear=new Map(movementsQ.rows.map(x=>[Number(x.fiscal_year),toMoneyUnits(x.credits_out||0)]));
  for(let y=2026;y<=year;y++){
   const netMovements=movementsByYear.get(y)||0n;
-  // Pour les projets programmés avant 2026, le report est le crédit actualisé diminué des paiements antérieurs.
-  // Un projet programmé en 2026 n'a pas de report : son crédit initial constitue le crédit de l'exercice.
-  const opening=y===2026?(createdYear===2026?0n:available2026):(closeBalance>0n?closeBalance:0n);
-  const exerciseCredit=y===2026?(createdYear===2026?available2026:(creditsInByYear.get(y)||0n)-(creditsOutByYear.get(y)||0n)):(creditsInByYear.get(y)||0n);
+  // La présentation report/crédit d'exercice est spécifique aux trois projets identifiés.
+  // Pour les autres projets, on conserve le calcul historique : ouverture nulle en 2026 et crédits entrants.
+  const opening=y===2026?(isTargetedProject?(createdYear===2026?0n:available2026):0n):(closeBalance>0n?closeBalance:0n);
+  const exerciseCredit=y===2026&&isTargetedProject?(createdYear===2026?available2026:(creditsInByYear.get(y)||0n)-(creditsOutByYear.get(y)||0n)):(creditsInByYear.get(y)||0n);
   const available=y===2026?available2026:(opening+netMovements>0n?opening+netMovements:0n);
   const paid=annualPaymentsByYear.get(y)||0n;
   const incrementalPaid=incrementalPaymentsByYear.get(y)||0n;
@@ -148,7 +152,7 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const globalConsumed=y===2026?globalAtEnd2026:globalAtEnd2026+sumMoneyUnits([...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=y).map(([,v])=>v));
   const consumedDuringYear=y===2026?globalConsumed-baseline:incrementalPaid;
   const awardedUnits=toMoneyUnits(project.awarded_amount||0);
-  const actualizedUnits=budgetUnits;
+  const actualizedUnits=isTargetedProject?targetedBudgetUnits:updatedCostUnits;
   const initialUnits=toMoneyUnits(project.initial_cost||0);
   const adjudicationResidualRaw=initialUnits-awardedUnits;
   const definitiveResidualUnits=adjudicationResidualRaw>0n?adjudicationResidualRaw:0n;
