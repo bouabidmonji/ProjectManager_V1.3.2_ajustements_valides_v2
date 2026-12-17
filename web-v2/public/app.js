@@ -101,7 +101,7 @@ function renderAnnualFinancialSummary(projects){
   body+='<tr class="annual-chapter-row"><th colspan="2"><button type="button" class="annual-chapter-toggle" data-chapter-toggle="'+esc(code)+'" aria-expanded="false"><span class="annual-chapter-name">＋ '+(ar?'الفصل الميزانياتي':'Chapitre budgétaire')+' '+esc(code==='__unassigned__'?'—':code)+' — '+esc(chapter)+'</span><small class="annual-chapter-count">'+items.length+' '+(ar?'مشروع':'projet(s)')+' · '+complete+'/'+items.length+' '+(ar?'معطيات مكتملة':'données complètes')+'</small></button></th>'+keys.map(k=>'<td class="numeric annual-chapter-value">'+(k==='rate'?(totals.rate===null?'—':pct(totals.rate)):fmt(totals[k]))+'</td>').join('')+'</tr>';
   body+=items.map(p=>{
    const m=metrics(p);
-   return '<tr class="annual-project-row" data-chapter="'+esc(code)+'" hidden><td><b>'+esc(p.project_code||'—')+'</b></td><td>'+esc(projectTitle(p)||'—')+'</td>'+
+   return '<tr class="annual-project-row" data-chapter="'+esc(code)+'" data-project-id="'+esc(p.id)+'" title="Ouvrir la fiche du projet" tabindex="0" role="button" hidden><td><b>'+esc(p.project_code||'—')+'</b></td><td>'+esc(projectTitle(p)||'—')+'</td>'+
     '<td class="numeric">'+(m.ok?fmt(m.opening):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.exerciseCredit):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.totalAvailable):'—')+'</td>'+
     '<td class="numeric">'+(m.ok?fmt(m.prior):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.paid):'—')+'</td><td class="numeric">'+(m.ok&&m.rate!==null?pct(m.rate):'—')+'</td>'+
     '<td class="numeric">'+(m.ok?fmt(m.consumed):'—')+'</td><td class="numeric">'+(m.ok?fmt(m.carry):'—')+'</td></tr>';
@@ -122,6 +122,8 @@ function renderAnnualFinancialSummary(projects){
  }
  const tbody=$('#annualSummaryRows');
  if(tbody)tbody.onclick=e=>{
+  const projectRow=e.target.closest('.annual-project-row[data-project-id]');
+  if(projectRow){openProject(projectRow.dataset.projectId,'view').catch(err=>alert(err.message));return;}
   const btn=e.target.closest('[data-chapter-toggle]');if(!btn)return;
   const code=btn.dataset.chapterToggle,expand=btn.getAttribute('aria-expanded')!=='true';
   tbody.querySelectorAll('.annual-project-row').forEach(row=>{if(row.dataset.chapter===code)row.hidden=!expand;});
