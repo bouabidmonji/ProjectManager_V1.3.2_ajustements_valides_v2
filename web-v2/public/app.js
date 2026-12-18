@@ -152,7 +152,7 @@ function renderDashboard(){
  const allRows=allProjects.filter(p=>!year||String(p.initial_programming_year||'')===year);
  dashboardSubset=allRows.filter(p=>!isStudyRecord(p));
  const rows=dashboardSubset,total=rows.length,done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
- const budget=sum(rows.map(p=>({...p,dashboard_reference_credit:p.updated_cost!==null&&p.updated_cost!==undefined?p.updated_cost:p.initial_cost})),'dashboard_reference_credit'),spent=sum(rows,'consumed_credits'),rate=budget?Math.max(0,Math.min(100,spent/budget*100)):0;
+ const budget=sum(rows.map(p=>({...p,dashboard_reference_credit:Number(p.updated_cost)>0? p.updated_cost:p.initial_cost})),'dashboard_reference_credit'),spent=sum(rows,'consumed_credits'),rate=budget?Math.max(0,Math.min(100,spent/budget*100)):0;
  const annualRows=rows.filter(p=>p.annual_is_complete),annualPayments=sum(annualRows,'year_payments'),annualAvailable=sum(annualRows,'annual_available_credit'),annualRate=annualAvailable>0?annualPayments/annualAvailable*100:null;
  const provisional=rows.filter(p=>p.operational_status==='completed'&&!p.financially_closed&&Number(p.provisional_balance)>0);
  const finalClosed=rows.filter(p=>(p.operational_status==='completed'&&p.financially_closed)||p.annual_summary?.contract_settled);
