@@ -108,7 +108,9 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const baseline=baselineExists?toMoneyUnits(baselineQ.rows[0].payments_before_year||0):(createdYear>=2026?0n:(hasLegacyGlobal?legacyUnits:historicalPayments));
  const manualValue=adjustmentQ.rowCount?adjustmentQ.rows[0].year_payments_manual:null;
  const manual2026=manualValue===null?null:toMoneyUnits(manualValue);
- const complete=baselineExists||createdYear>=2025||hasLegacyGlobal||historicalPayments>0n;
+ // Un projet explicitement non démarré, sans date de démarrage, peut légitimement n'avoir aucun historique financier. Il est complet avec zéro paiement pour l'exercice.
+ const notStartedWithoutStartDate=String(project.operational_status||'').trim()==='not_started'&&!String(project.start_date||'').trim();
+ const complete=baselineExists||createdYear>=2025||hasLegacyGlobal||historicalPayments>0n||notStartedWithoutStartDate;
  const detailed2026=paymentsByYear.get(2026)||0n;
  const calculated2026=!baselineExists&&createdYear>=2026?legacyUnits:(hasLegacyGlobal&&!baselineExists?(incrementalPaymentsByYear.get(2026)||0n):(baselineExists?0n:legacyUnits-baseline));
  const source2026=manual2026!==null?'manual':(paymentCountsByYear.get(2026)>0?'detailed':(baselineExists?'baseline':'difference'));
