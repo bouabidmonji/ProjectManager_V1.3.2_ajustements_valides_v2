@@ -150,7 +150,7 @@ function renderAnnualFinancialSummary(projects){
 function renderDashboard(){
  const year=$('#dashboardYear').value;
  const allRows=allProjects.filter(p=>!year||String(p.initial_programming_year||'')===year);
- const globalRows=allProjects.filter(p=>!isStudyRecord(p));
+ const globalRows=allRows;
  dashboardSubset=allRows.filter(p=>!isStudyRecord(p));
  const rows=dashboardSubset,total=rows.length,done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
  const globalBudget=sum(globalRows.map(p=>({...p,dashboard_reference_credit:Number(p.updated_cost)>0? p.updated_cost:p.initial_cost})),'dashboard_reference_credit'),globalSpent=sum(globalRows,'consumed_credits'),rate=globalBudget?Math.max(0,Math.min(100,globalSpent/globalBudget*100)):0;
@@ -181,10 +181,11 @@ function showKpiDetail(kind){
  if(kind==='closure'){title='Projets dont le délai de clôture est dépassé';items=rows.filter(p=>p.operational_status==='completed'&&p.closure_code==='overdue');}
  if(kind==='consumption'){
   title='Détail de la consommation globale';
-  items=allProjects.filter(p=>!isStudyRecord(p));
+  const selectedYear=$('#dashboardYear')?.value;
+  items=allProjects.filter(p=>!selectedYear||String(p.initial_programming_year||'')===selectedYear);
   const budget=sum(items.map(p=>({...p,dashboard_reference_credit:Number(p.updated_cost)>0?p.updated_cost:p.initial_cost})),'dashboard_reference_credit');
   const spent=sum(items,'consumed_credits');
-  summary='Consommation cumulée : '+money(spent)+' / '+money(budget)+' · '+pct(budget?spent/budget*100:0);
+  summary=(selectedYear?'Programmation '+selectedYear:'Toutes années')+' : '+money(spent)+' / '+money(budget)+' · '+pct(budget?spent/budget*100:0);
  }
  if(kind==='annual'){
   title='Détail de la consommation de l’exercice';
@@ -211,7 +212,7 @@ function bindKpiDrilldowns(){
   kpiLate:'Projets démarrés dont le délai prévisionnel est dépassé.',
   kpiBlocked:'Projets signalés comme bloqués et nécessitant une action.',
   kpiClosureOverdue:'Projets achevés dont le délai de clôture est dépassé.',
-  kpiConsumption:'Rapport entre les crédits consommés cumulés et le crédit de référence de l’ensemble des projets, toutes années confondues.',
+  kpiConsumption:'Rapport entre les crédits consommés et le crédit de référence de tous les projets, y compris les projets d’études, pour l’année de programmation sélectionnée. Toutes années confondues si aucun filtre n’est sélectionné.',
   kpiAnnualConsumption:'Rapport entre les paiements de l’exercice sélectionné et les crédits annuels disponibles. Les données annuelles incomplètes sont exclues.',
   kpiProvisional:'Total des soldes provisoires des projets achevés qui ne sont pas encore clôturés financièrement.',
   kpiFinal:'Total des reliquats des projets clôturés financièrement.'
