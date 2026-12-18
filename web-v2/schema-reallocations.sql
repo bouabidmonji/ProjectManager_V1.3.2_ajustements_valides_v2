@@ -67,7 +67,7 @@ CREATE INDEX IF NOT EXISTS idx_residual_sources_status_type ON project_residual_
 CREATE INDEX IF NOT EXISTS idx_reallocation_allocations_source ON reallocation_allocations(source_id);
 CREATE INDEX IF NOT EXISTS idx_reallocation_allocations_beneficiary ON reallocation_allocations(beneficiary_project_id);
 
-COMMENT ON TABLE project_residual_sources IS 'Origine et disponibilité des reliquats après adjudication ou après clôture définitive.';
+COMMENT ON TABLE project_residual_sources IS 'Origine et disponibilité des reliquats après adjudication, clôture définitive ou annulation de projet. Pour un projet annulé, seul le crédit restant non consommé est réaffectable.';
 COMMENT ON TABLE reallocation_batches IS 'Décisions de réaffectation budgétaire validées par PV du conseil.';
 COMMENT ON TABLE reallocation_allocations IS 'Traçabilité des montants transférés de chaque source vers chaque projet bénéficiaire, avec consentement du bailleur si fonds transférés.';
 
@@ -86,4 +86,4 @@ CREATE TABLE IF NOT EXISTS reallocation_batch_documents (
 
 -- Reliquat distinct issu du règlement intégral du marché adjugé.
 ALTER TABLE project_residual_sources DROP CONSTRAINT IF EXISTS project_residual_sources_source_type_check;
-ALTER TABLE project_residual_sources ADD CONSTRAINT project_residual_sources_source_type_check CHECK (source_type IN ('adjudication','final','contract_settlement'));
+ALTER TABLE project_residual_sources ADD CONSTRAINT project_residual_sources_source_type_check CHECK (source_type IN ('adjudication','final','contract_settlement','cancelled_project'));
