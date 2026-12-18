@@ -87,13 +87,13 @@ function renderAnnualFinancialSummary(projects){
  document.querySelectorAll('#annualFinancialSummary thead th').forEach((el,i)=>{if(labels[i])el.textContent=labels[i];});
  const fmt=v=>money(Number(v||0));
  const metrics=p=>{
-  const a=p.annual_summary||{},ok=!!p.annual_is_complete;
+  const a=p.annual_summary||{},fiscalYear=Number(a.fiscal_year||0),ok=!!p.annual_is_complete&&fiscalYear>=2026;
   const opening=Number(p.annual_opening_credit??a.opening_credit??0);
   const exerciseCredit=Number(p.annual_new_credit??a.new_credit??0);
-  const totalAvailable=opening+exerciseCredit;
+  const totalAvailable=Number(p.annual_available_credit??a.available_credit??(opening+exerciseCredit));
   const prior=Number(a.payments_before_year??0),paid=Number(p.year_payments??a.year_payments??0);
   const consumed=prior+paid;
-  const rate=ok&&Number(a.fiscal_year||2026)===2026&&a.annual_consumption_rate!==null&&a.annual_consumption_rate!==undefined?Number(a.annual_consumption_rate):null;
+  const rate=ok&&a.annual_consumption_rate!==null&&a.annual_consumption_rate!==undefined?Number(a.annual_consumption_rate):null;
   const carry=Number(a.closing_balance??a.credit_remaining??0);
   return {ok,opening,exerciseCredit,totalAvailable,prior,paid,rate,consumed,carry};
  };
@@ -153,7 +153,7 @@ function renderDashboard(){
  dashboardSubset=allRows.filter(p=>!isStudyRecord(p));
  const rows=dashboardSubset,total=rows.length,done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
  const budget=sum(rows.map(p=>({...p,dashboard_reference_credit:Number(p.updated_cost)>0? p.updated_cost:p.initial_cost})),'dashboard_reference_credit'),spent=sum(rows,'consumed_credits'),rate=budget?Math.max(0,Math.min(100,spent/budget*100)):0;
- const annualRows=rows.filter(p=>p.annual_is_complete),annualPayments=sum(annualRows,'year_payments'),annualAvailable=sum(annualRows,'annual_available_credit'),annualRate=annualAvailable>0?annualPayments/annualAvailable*100:null;
+ const annualRows=rows.filter(p=>p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)>=2026),annualPayments=sum(annualRows,'year_payments'),annualAvailable=sum(annualRows,'annual_available_credit'),annualRate=annualAvailable>0?annualPayments/annualAvailable*100:null;
  const provisional=rows.filter(p=>p.operational_status==='completed'&&!p.financially_closed&&Number(p.provisional_balance)>0);
  const finalClosed=rows.filter(p=>(p.operational_status==='completed'&&p.financially_closed)||p.annual_summary?.contract_settled);
  const provisionalTotal=sum(provisional,'provisional_balance'),finalTotal=sum(finalClosed,'final_residual');
