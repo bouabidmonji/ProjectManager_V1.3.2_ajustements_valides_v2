@@ -105,12 +105,12 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
  const incrementalPaymentsByYear=new Map(paymentsQ.rows.map(x=>[Number(x.fiscal_year),toMoneyUnits(x.incremental_total||0)]));
  const historicalPayments=sumMoneyUnits([...paymentsByYear.entries()].filter(([y])=>y<2026).map(([,v])=>v));
  const baselineExists=baselineQ.rowCount>0;
- const baseline=baselineExists?toMoneyUnits(baselineQ.rows[0].payments_before_year||0):(hasLegacyGlobal?legacyUnits:historicalPayments);
+ const baseline=baselineExists?toMoneyUnits(baselineQ.rows[0].payments_before_year||0):(createdYear>=2026?0n:(hasLegacyGlobal?legacyUnits:historicalPayments));
  const manualValue=adjustmentQ.rowCount?adjustmentQ.rows[0].year_payments_manual:null;
  const manual2026=manualValue===null?null:toMoneyUnits(manualValue);
  const complete=baselineExists||createdYear>=2025||hasLegacyGlobal||historicalPayments>0n;
  const detailed2026=paymentsByYear.get(2026)||0n;
- const calculated2026=hasLegacyGlobal&&!baselineExists?(incrementalPaymentsByYear.get(2026)||0n):(baselineExists?0n:legacyUnits-baseline);
+ const calculated2026=!baselineExists&&createdYear>=2026?legacyUnits:(hasLegacyGlobal&&!baselineExists?(incrementalPaymentsByYear.get(2026)||0n):(baselineExists?0n:legacyUnits-baseline));
  const source2026=manual2026!==null?'manual':(paymentCountsByYear.get(2026)>0?'detailed':(baselineExists?'baseline':'difference'));
  const yearPayments2026=manual2026!==null?manual2026:(paymentCountsByYear.get(2026)>0?detailed2026:(calculated2026>0n?calculated2026:0n));
  let reconciliationWarning=null;
