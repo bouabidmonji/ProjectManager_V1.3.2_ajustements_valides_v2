@@ -974,3 +974,21 @@ body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{righ
 #annualSummaryPage tbody tr.annual-project-row:nth-of-type(even){background:#f8fafc}
 #annualSummaryPage tbody tr.annual-project-row:hover{background:#eef4f9}
 #annualSummaryPage #annualSummaryRows tr[hidden]{display:none!important}
+
+/* Navigation visuelle par chapitre budgétaire */
+#annualSummaryPage tbody tr.annual-chapter-row{border-inline-start:4px solid var(--chapter-accent);background:var(--chapter-tint)}
+#annualSummaryPage .annual-chapter-toggle{border-radius:5px;transition:background-color .15s ease,color .15s ease}
+#annualSummaryPage .annual-chapter-toggle:hover,
+#annualSummaryPage .annual-chapter-toggle:focus-visible{background:var(--chapter-tint-strong);text-decoration:none;outline:2px solid var(--chapter-accent);outline-offset:-2px}
+#annualSummaryPage .annual-chapter-name{color:var(--chapter-text)}
+#annualSummaryPage .annual-chapter-count{color:#536579}
+#annualSummaryPage .annual-chapter-color-0{--chapter-accent:#3977b8;--chapter-tint:#edf4fc;--chapter-tint-strong:#dceafb;--chapter-text:#245487}
+#annualSummaryPage .annual-chapter-color-1{--chapter-accent:#27856a;--chapter-tint:#edf8f3;--chapter-tint-strong:#d9f0e5;--chapter-text:#17664f}
+#annualSummaryPage .annual-chapter-color-2{--chapter-accent:#8063b5;--chapter-tint:#f4f0fa;--chapter-tint-strong:#e8def5;--chapter-text:#634695}
+#annualSummaryPage .annual-chapter-color-3{--chapter-accent:#c17a32;--chapter-tint:#fff6eb;--chapter-tint-strong:#fbe8d0;--chapter-text:#96591e}
+#annualSummaryPage .annual-chapter-color-4{--chapter-accent:#258b9b;--chapter-tint:#edf8fa;--chapter-tint-strong:#d8eff2;--chapter-text:#176b78}
+#annualSummaryPage .annual-chapter-color-5{--chapter-accent:#bd6262;--chapter-tint:#fcf1f1;--chapter-tint-strong:#f5dddd;--chapter-text:#984848}
+#annualSummaryPage .annual-chapter-color-6{--chapter-accent:#596eae;--chapter-tint:#f0f2fb;--chapter-tint-strong:#dfe4f6;--chapter-text:#40558f}
+#annualSummaryPage .annual-chapter-color-7{--chapter-accent:#92704b;--chapter-tint:#f8f3ed;--chapter-tint-strong:#eee3d5;--chapter-text:#725536}
+#annualSummaryPage tbody tr.annual-project-row:focus-visible{outline:2px solid #3977b8;outline-offset:-2px}
+
