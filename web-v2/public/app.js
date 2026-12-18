@@ -103,7 +103,7 @@ function renderAnnualFinancialSummary(projects){
  const sumMetrics=list=>{
   const valid=list.filter(p=>metrics(p).ok);
   const totals=keys.reduce((o,k)=>{o[k]=valid.reduce((n,p)=>n+(k==='rate'?0:metrics(p)[k]),0);return o;},{});
-  totals.rate=totals.totalAvailable>0?totals.paid/totals.totalAvailable*100:null;
+  totals.rate=valid.length===list.length&&valid.every(p=>metrics(p).rate!==null)&&totals.totalAvailable>0?totals.paid/totals.totalAvailable*100:null;
   return {totals,complete:valid.length};
  };
  let body='',chapterIndex=0;
@@ -153,7 +153,7 @@ function renderDashboard(){
  dashboardSubset=allRows.filter(p=>!isStudyRecord(p));
  const rows=dashboardSubset,total=rows.length,done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
  const budget=sum(rows.map(p=>({...p,dashboard_reference_credit:Number(p.updated_cost)>0? p.updated_cost:p.initial_cost})),'dashboard_reference_credit'),spent=sum(rows,'consumed_credits'),rate=budget?Math.max(0,Math.min(100,spent/budget*100)):0;
- const annualRows=rows.filter(p=>p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)>=2026),annualPayments=sum(annualRows,'year_payments'),annualAvailable=sum(annualRows,'annual_available_credit'),annualRate=annualAvailable>0?annualPayments/annualAvailable*100:null;
+ const annualRows=rows.filter(p=>p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)>=2026),annualPayments=sum(annualRows,'year_payments'),annualAvailable=sum(annualRows,'annual_available_credit'),annualRate=annualRows.length===rows.length&&annualRows.every(p=>p.annual_summary?.annual_consumption_rate!==null&&p.annual_summary?.annual_consumption_rate!==undefined)&&annualAvailable>0?annualPayments/annualAvailable*100:null;
  const provisional=rows.filter(p=>p.operational_status==='completed'&&!p.financially_closed&&Number(p.provisional_balance)>0);
  const finalClosed=rows.filter(p=>(p.operational_status==='completed'&&p.financially_closed)||p.annual_summary?.contract_settled);
  const provisionalTotal=sum(provisional,'provisional_balance'),finalTotal=sum(finalClosed,'final_residual');
