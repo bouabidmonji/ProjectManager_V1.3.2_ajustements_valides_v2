@@ -183,7 +183,7 @@ async function registerCancelledProjectResidual(db,project,userId){
  const existing=await db.query("SELECT id FROM project_residual_sources WHERE project_id=$1 AND source_type='cancelled_project' FOR UPDATE",[project.id]);
  if(existing.rowCount)return null;
  const annual=await calculateAnnualFinancials(db,project,currentYear);
- const credit=toMoneyUnits(Number(project.updated_cost||0)>0?project.updated_cost:(project.initial_cost||0));
+ const credit=toMoneyUnits(project.updated_cost!==null&&project.updated_cost!==undefined?project.updated_cost:(project.initial_cost||0));
  const consumed=toMoneyUnits(annual.global_consumed_credits||0);
  const remaining=credit>consumed?credit-consumed:0n;
  await db.query("UPDATE project_residual_sources s SET source_amount=COALESCE((SELECT SUM(a.amount) FROM reallocation_allocations a WHERE a.source_id=s.id),0),available_amount=0,status='exhausted',updated_at=now() WHERE s.project_id=$1 AND s.source_type<>'cancelled_project' AND s.status IN ('reserved','available','partially_reallocated')",[project.id]);
