@@ -143,9 +143,9 @@ async function calculateAnnualFinancials(db, project, fiscalYear) {
   const exerciseCredit=y===2026?(createdYear===2026?available2026:(creditsInByYear.get(y)||0n)-(creditsOutByYear.get(y)||0n)):(creditsInByYear.get(y)||0n);
   const available=y===2026?available2026:(opening+netMovements>0n?opening+netMovements:0n);
   const paid=annualPaymentsByYear.get(y)||0n;
-  const incrementalPaid=incrementalPaymentsByYear.get(y)||0n;
+  const incrementalPaid=baselineExists?paid:(incrementalPaymentsByYear.get(y)||0n);
   const priorPaid=baseline+sumMoneyUnits([...annualPaymentsByYear.entries()].filter(([py])=>py>=2026&&py<y).map(([py,v])=>baselineExists?v:(hasLegacyGlobal?(incrementalPaymentsByYear.get(py)||0n):v)));
-  const globalConsumed=y===2026?globalAtEnd2026:globalAtEnd2026+sumMoneyUnits([...incrementalPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=y).map(([,v])=>v));
+  const globalConsumed=y===2026?globalAtEnd2026:globalAtEnd2026+sumMoneyUnits([...annualPaymentsByYear.entries()].filter(([py])=>py>2026&&py<=y).map(([py,v])=>baselineExists?v:(incrementalPaymentsByYear.get(py)||0n)));
   const consumedDuringYear=y===2026?globalConsumed-baseline:incrementalPaid;
   const awardedUnits=toMoneyUnits(project.awarded_amount||0);
   const actualizedUnits=budgetUnits;
