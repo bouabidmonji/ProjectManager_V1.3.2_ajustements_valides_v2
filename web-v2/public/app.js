@@ -93,7 +93,7 @@ function renderAnnualFinancialSummary(projects){
   const totalAvailable=opening+exerciseCredit;
   const prior=Number(a.payments_before_year??0),paid=Number(p.year_payments??a.year_payments??0);
   const consumed=prior+paid;
-  const rate=totalAvailable>0?paid/totalAvailable*100:null;
+  const rate=ok&&Number(a.fiscal_year||2026)===2026&&a.annual_consumption_rate!==null&&a.annual_consumption_rate!==undefined?Number(a.annual_consumption_rate):null;
   const carry=Number(a.closing_balance??a.credit_remaining??0);
   return {ok,opening,exerciseCredit,totalAvailable,prior,paid,rate,consumed,carry};
  };
