@@ -35,10 +35,17 @@
 <label class="residual-pv-field hidden">Date du PV du conseil<input name="pv_date" type="date"></label>
 </div><button class="primary">Enregistrer le reliquat</button><span class="form-message" id="adjudicationResidualMessage"></span></form></article>
 <article class="panel"><div class="panel-head"><div><h2>Créer un lot de réaffectation</h2><p class="muted">Regrouper plusieurs sources et les distribuer à des projets existants ou nouvellement créés. PV du conseil obligatoire.</p></div></div>
-<form id="reallocationBatchForm" class="profile-edit"><div class="edit-grid">
-<label>Référence du PV<input name="pv_reference" required maxlength="160"></label><label>Date du PV<input name="pv_date" type="date" required></label><label class="wide">Document du PV (PDF, JPG ou PNG)<input id="reallocationPvFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required><small class="muted">Le fichier du PV est obligatoire · 20 Mo maximum.</small></label>
+<form id="reallocationBatchForm" class="profile-edit">
+<div class="edit-grid">
+<label>Référence du PV (si requis)<input name="pv_reference" maxlength="160"></label><label>Date du PV (si requis)<input name="pv_date" type="date"></label><label class="wide">Document du PV (obligatoire uniquement si changement de paragraphe)<input id="reallocationPvFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><small class="muted">PDF, JPG ou PNG · 20 Mo maximum. La nécessité du PV est calculée automatiquement à partir des chapitres et paragraphes.</small></label>
 <label class="wide">Observations<textarea name="notes" rows="2"></textarea></label>
-</div><div id="reallocationLines"></div><div class="reallocation-form-actions"><button type="button" id="addReallocationLine" class="secondary">+ Ajouter une affectation</button><button class="primary">Valider le lot</button></div><span class="form-message" id="reallocationBatchMessage"></span></form></article>
+</div>
+<div class="reallocation-independent-tables">
+<section class="reallocation-independent-table"><h3>Tableau 1 — Reliquats sources à mobiliser</h3><p class="muted">Sélectionner les sources, avec leur chapitre, paragraphe et montant prélevé.</p><div id="reallocationSourceLines"></div><button type="button" id="addReallocationSource" class="secondary">+ Ajouter une source</button></section>
+<section class="reallocation-independent-table"><h3>Tableau 2 — Projets bénéficiaires</h3><p class="muted">Sélectionner les projets et les montants à leur affecter. Aucun lien individuel avec les sources n’est créé.</p><div id="reallocationBeneficiaryLines"></div><button type="button" id="addReallocationBeneficiary" class="secondary">+ Ajouter un bénéficiaire</button></section>
+</div>
+<div id="reallocationTotals" class="reallocation-totals" aria-live="polite"></div>
+<div class="reallocation-form-actions"><button class="primary">Valider le lot</button></div><span class="form-message" id="reallocationBatchMessage"></span></form></article>
 </div>
 <article class="panel"><div class="panel-head"><div><h2>Registre des reliquats sources</h2><p class="muted">Les indicateurs ne comptabilisent que les montants encore disponibles. Les montants réaffectés restent dans l'historique.</p></div></div><div id="residualSourcesTable" class="table-wrap"></div></article>
 <article class="panel"><div class="panel-head"><div><h2>Récapitulatif annuel des réaffectations</h2><p class="muted">Montants mobilisés et distribués par exercice, selon la date du PV de décision.</p></div></div><div id="reallocationAnnualSummary" class="table-wrap"></div></article><article class="panel"><div class="panel-head"><div><h2>Historique des réaffectations par lot</h2><p class="muted">Traçabilité des PV, des sources mobilisées et des projets bénéficiaires.</p></div></div><div id="reallocationBatchesTable" class="table-wrap"></div></article>
