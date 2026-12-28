@@ -537,7 +537,7 @@ app.post('/api/reallocations/batches',authRequired,allow('admin','finance'),asyn
   const keys=new Set([...sourceParagraphTotals.keys(),...beneficiaryParagraphTotals.keys()]);let requiresPv=locked.rows.some(x=>!x.category||!x.subcategory)||bq.rows.some(x=>!x.category||!x.subcategory);
   for(const key of keys)if((sourceParagraphTotals.get(key)||0n)!==(beneficiaryParagraphTotals.get(key)||0n))requiresPv=true;
   if(requiresPv&&(!pvRef||!/^d{4}-d{2}-d{2}$/.test(pvDate))){await c.query('ROLLBACK');return res.status(400).json({error:'Les montants modifient la répartition entre paragraphes : la référence et la date du PV du conseil sont obligatoires.'});}
-  if(!requiresPv&&pvDate&&!/^\d{4}-\d{2}-\d{2}$/.test(pvDate)){await c.query('ROLLBACK');return res.status(400).json({error:'Date du PV invalide.'});}
+  if(!requiresPv&&(pvRef||pvDate)&&(!pvRef||!/^\d{4}-\d{2}-\d{2}$/.test(pvDate))){await c.query('ROLLBACK');return res.status(400).json({error:'Pour renseigner un PV facultatif, indiquez sa référence et sa date.'});}
   const reference='REA-'+new Date().getFullYear()+'-'+randomUUID().slice(0,8).toUpperCase(),total=formatMoneyUnits(totalSource);
   const batchQ=await c.query("INSERT INTO reallocation_batches(reference,pv_reference,pv_date,pv_required,notes,total_amount,status,created_by) VALUES($1,$2,$3,$4,$5,$6,'pending_pv',$7) RETURNING *",[reference,pvRef||null,pvDate||null,requiresPv,notes||null,total,req.user.id]);
   const batchId=batchQ.rows[0].id;
