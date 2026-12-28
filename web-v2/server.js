@@ -509,6 +509,21 @@ app.post('/api/reallocations/batches/:id/pv',authRequired,allow('admin','finance
  }catch(e){await c.query('ROLLBACK').catch(()=>{});await fsp.unlink(req.file.path).catch(()=>{});console.error('Téléversement PV réaffectation:',e);res.status(e.statusCode||500).json({error:e.message||'Enregistrement du PV impossible.'});}
  finally{c.release();}
 });
+app.post('/api/reallocations/batches/:id/cancel',authRequired,allow('admin','finance'),async(req,res)=>{
+ const c=await pool.connect();
+ try{
+  await c.query('BEGIN');
+  const q=await c.query('SELECT * FROM reallocation_batches WHERE id=$1 FOR UPDATE',[req.params.id]);
+  if(!q.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'Lot de réaffectation introuvable.'});}
+  const batch=q.rows[0];
+  if(batch.status!=='pending_pv'){await c.query('ROLLBACK');return res.status(409).json({error:'Seul un lot en attente du PV peut être annulé.'});}
+  await c.query("UPDATE reallocation_batches SET status='cancelled' WHERE id=$1",[batch.id]);
+  await c.query("INSERT INTO audit_logs(user_id,action,entity_type,entity_id,details) VALUES($1,'cancel','reallocation_batch',$2,$3)",[req.user.id,String(batch.id),JSON.stringify({reference:batch.reference,total_amount:batch.total_amount,reason:String((req.body||{}).reason||'Annulation du lot en attente de PV').slice(0,500)})]);
+  await c.query('COMMIT');
+  res.json({ok:true,id:batch.id,status:'cancelled',released_reservations:true});
+ }catch(e){await c.query('ROLLBACK').catch(()=>{});console.error('Annulation lot de réaffectation:',e);res.status(500).json({error:'Annulation du lot impossible.'});}
+ finally{c.release();}
+});
 app.get('/api/reallocations/batches/:id/pv',authRequired,allow('admin','finance','viewer','technical'),async(req,res)=>{try{const q=await pool.query('SELECT d.* FROM reallocation_batch_documents d WHERE d.batch_id=$1',[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'PV non trouvé.'});const d=q.rows[0],filePath=path.join(documentRoot,d.stored_filename);if(!fs.existsSync(filePath))return res.status(404).json({error:'Fichier PV absent du stockage.'});res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','private, no-store');res.download(filePath,d.original_filename);}catch(e){console.error(e);res.status(500).json({error:'Téléchargement du PV impossible.'});}});
 
 app.post('/api/reallocations/batches',authRequired,allow('admin','finance'),async(req,res)=>{
