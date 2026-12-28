@@ -69,7 +69,7 @@ CREATE INDEX IF NOT EXISTS idx_reallocation_allocations_beneficiary ON reallocat
 
 COMMENT ON TABLE project_residual_sources IS 'Origine et disponibilité des reliquats après adjudication, clôture définitive ou annulation de projet. Pour un projet annulé, seul le crédit restant non consommé est réaffectable.';
 COMMENT ON TABLE reallocation_batches IS 'Décisions de réaffectation budgétaire validées par PV du conseil.';
-COMMENT ON TABLE reallocation_allocations IS 'Traçabilité des montants transférés de chaque source vers chaque projet bénéficiaire, avec consentement du bailleur si fonds transférés.';
+COMMENT ON TABLE reallocation_allocations IS 'Ancien modèle source-beneficiaire conservé en lecture pour préserver l’historique. Les nouveaux lots utilisent reallocation_batch_sources et reallocation_batch_beneficiaries sans appariement individuel.';
 
 
 CREATE TABLE IF NOT EXISTS reallocation_batch_documents (
