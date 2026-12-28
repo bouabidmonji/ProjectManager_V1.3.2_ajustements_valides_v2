@@ -25,14 +25,12 @@
 <div class="reallocation-toolbar"><div><span class="eyebrow">GESTION BUDGÉTAIRE</span><p class="muted">Suivi des reliquats après adjudication, après clôture et des décisions de réaffectation.</p></div><button id="syncFinalResiduals" class="secondary">Actualiser les reliquats définitifs</button></div>
 <div id="reallocationSummary" class="reallocation-kpis"></div>
 <div class="reallocation-layout">
-<article class="panel"><div class="panel-head"><div><h2>Enregistrer un reliquat après adjudication</h2><p class="muted">Le montant initial est repris de la fiche projet. La réaffectation immédiate exige un PV du conseil.</p></div></div>
+<article class="panel"><div class="panel-head"><div><h2>Enregistrer un reliquat après adjudication</h2><p class="muted">Le montant initial est repris de la fiche projet. Le reliquat après adjudication est disponible à la réaffectation, dans la limite du montant non utilisé.</p></div></div>
 <form id="adjudicationResidualForm" class="profile-edit"><div class="edit-grid">
 <label>Projet<select name="project_id" id="residualProject" required></select></label>
 <label>Montant du marché adjugé (DT)<input name="awarded_amount" type="number" min="0" step=".001" required></label>
 <label>Complément déjà utilisé (DT)<input name="used_amount" type="number" min="0" step=".001" value="0" required></label>
-<label>Décision de la commune<select name="decision"><option value="retain">Conserver pour le projet</option><option value="release">Libérer pour réaffectation immédiate</option></select></label>
-<label class="wide residual-pv-field hidden">Référence du PV du conseil<input name="pv_reference" maxlength="160"></label>
-<label class="residual-pv-field hidden">Date du PV du conseil<input name="pv_date" type="date"></label>
+
 </div><button class="primary">Enregistrer le reliquat</button><span class="form-message" id="adjudicationResidualMessage"></span></form></article>
 <article class="panel"><div class="panel-head"><div><h2>Créer un lot de réaffectation</h2><p class="muted">Deux tableaux indépendants. Le PV du conseil est requis uniquement si la répartition par paragraphe change.</p></div></div>
 <form id="reallocationBatchForm" class="profile-edit">
