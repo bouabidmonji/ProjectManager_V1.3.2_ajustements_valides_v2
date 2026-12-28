@@ -545,7 +545,7 @@ app.post('/api/reallocations/batches/:id/cancel',authRequired,allow('admin','fin
   await c.query("UPDATE reallocation_batches SET status='cancelled' WHERE id=$1",[batch.id]);
   await c.query("INSERT INTO audit_logs(user_id,action,entity_type,entity_id,details) VALUES($1,'cancel','reallocation_batch',$2,$3)",[req.user.id,String(batch.id),JSON.stringify({reference:batch.reference,total_amount:batch.total_amount,reason:String((req.body||{}).reason||'Annulation du lot en attente de PV').slice(0,500)})]);
   await c.query('COMMIT');
-  res.json({ok:true,id:batch.id,status:'cancelled',released_reservations:true});
+  res.json({ok:true,id:batch.id,status:'cancelled',released_reservations:false,no_credit_movement:true});
  }catch(e){await c.query('ROLLBACK').catch(()=>{});console.error('Annulation lot de réaffectation:',e);res.status(500).json({error:'Annulation du lot impossible.'});}
  finally{c.release();}
 });
