@@ -21,7 +21,8 @@ SET available_amount=GREATEST(
         - CASE WHEN s.source_type='adjudication' THEN COALESCE(p.adjudication_residual_used,0) ELSE 0 END
         - COALESCE((SELECT SUM(x.amount) FROM (SELECT a.amount FROM reallocation_allocations a JOIN reallocation_batches b ON b.id=a.batch_id WHERE a.source_id=s.id AND b.status='validated' UNION ALL SELECT bs.amount FROM reallocation_batch_sources bs JOIN reallocation_batches b ON b.id=bs.batch_id WHERE bs.source_id=s.id AND b.status='validated') x),0),
         0
-      )<=0 THEN 'exhausted'
+      )<=0 THEN 'reallocated'
+      WHEN GREATEST(s.source_amount - CASE WHEN s.source_type='adjudication' THEN COALESCE(p.adjudication_residual_used,0) ELSE 0 END - COALESCE((SELECT SUM(x.amount) FROM (SELECT a.amount FROM reallocation_allocations a JOIN reallocation_batches b ON b.id=a.batch_id WHERE a.source_id=s.id AND b.status='validated' UNION ALL SELECT bs.amount FROM reallocation_batch_sources bs JOIN reallocation_batches b ON b.id=bs.batch_id WHERE bs.source_id=s.id AND b.status='validated') x),0),0)<=0 THEN 'exhausted'
       WHEN COALESCE((SELECT SUM(x.amount) FROM (SELECT a.amount FROM reallocation_allocations a JOIN reallocation_batches b ON b.id=a.batch_id WHERE a.source_id=s.id AND b.status='validated' UNION ALL SELECT bs.amount FROM reallocation_batch_sources bs JOIN reallocation_batches b ON b.id=bs.batch_id WHERE bs.source_id=s.id AND b.status='validated') x),0)>0 THEN 'partially_reallocated'
       ELSE 'available'
     END,
@@ -34,6 +35,6 @@ SET available_amount=GREATEST(
     updated_at=now()
 FROM projects p
 
-WHERE p.id=s.project_id;
+WHERE p.id=s.project_id AND (s.source_type<>'contract_settlement' OR s.status<>'exhausted');
 
 COMMIT;
