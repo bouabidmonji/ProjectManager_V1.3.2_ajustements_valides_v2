@@ -480,11 +480,12 @@ app.get('/api/projects/:id/reallocation-history',authRequired,allow('admin','fin
   const project=await pool.query('SELECT id FROM projects WHERE id::text=$1 OR project_code=$1',[req.params.id]);
   if(!project.rowCount)return res.status(404).json({error:'Projet introuvable.'});
   const id=project.rows[0].id;
-  const [sources,beneficiaries]=await Promise.all([
+  const [sources,outgoing,beneficiaries]=await Promise.all([
    pool.query("SELECT s.id,s.source_type,s.source_amount,s.available_amount,s.status,s.pv_reference,s.pv_date,s.created_at,COALESCE(a.total_reallocated,0)::numeric total_reallocated FROM project_residual_sources s LEFT JOIN LATERAL (SELECT SUM(amount) total_reallocated FROM reallocation_allocations WHERE source_id=s.id) a ON TRUE WHERE s.project_id=$1 ORDER BY s.created_at,s.id",[id]),
+   pool.query("SELECT a.id,a.amount,b.id batch_id,b.reference,b.pv_reference,b.pv_date,b.created_at batch_created_at,p.project_code beneficiary_project_code,p.title_fr beneficiary_title,p.title_ar beneficiary_title_ar,s.source_type,(d.id IS NOT NULL) pv_document FROM reallocation_allocations a JOIN reallocation_batches b ON b.id=a.batch_id JOIN project_residual_sources s ON s.id=a.source_id JOIN projects p ON p.id=a.beneficiary_project_id LEFT JOIN reallocation_batch_documents d ON d.batch_id=b.id WHERE s.project_id=$1 ORDER BY b.pv_date DESC,b.id DESC,a.id",[id]),
    pool.query("SELECT a.id,a.amount,b.id batch_id,b.reference,b.pv_reference,b.pv_date,b.created_at batch_created_at,sp.project_code source_project_code,sp.title_fr source_title,sp.title_ar source_title_ar,s.source_type,(d.id IS NOT NULL) pv_document FROM reallocation_allocations a JOIN reallocation_batches b ON b.id=a.batch_id JOIN project_residual_sources s ON s.id=a.source_id JOIN projects sp ON sp.id=s.project_id LEFT JOIN reallocation_batch_documents d ON d.batch_id=b.id WHERE a.beneficiary_project_id=$1 ORDER BY b.pv_date DESC,b.id DESC,a.id",[id])
   ]);
-  res.json({sources:sources.rows,beneficiaries:beneficiaries.rows});
+  res.json({sources:sources.rows,outgoing:outgoing.rows,beneficiaries:beneficiaries.rows});
  }catch(e){return reallocationSchemaError(res,e);}
 });
 app.get('/api/reallocations/annual-summary',authRequired,allow('admin','finance','viewer','technical'),async(_req,res)=>{
