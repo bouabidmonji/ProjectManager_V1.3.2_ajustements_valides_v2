@@ -54,7 +54,7 @@ function updateReallocationTotals(){
  const a=byParagraph(sourceRows),b=byParagraph(beneficiaryRows),keys=new Set([...a.keys(),...b.keys()]);let pvRequired=sourceRows.some(r=>{const o=r.querySelector('select').selectedOptions[0];return o&&(!o.dataset.chapter||!o.dataset.paragraph);})||beneficiaryRows.some(r=>{const o=r.querySelector('select').selectedOptions[0];return o&&(!o.dataset.chapter||!o.dataset.paragraph);});
  for(const k of keys)if((a.get(k)||0)!==(b.get(k)||0))pvRequired=true;
  const equal=sourceTotal===beneficiaryTotal,host=rr$('#reallocationTotals');
- host.innerHTML='<b>Total sources : '+rrMoney(sourceTotal/1000)+'</b><b>Total bénéficiaires : '+rrMoney(beneficiaryTotal/1000)+'</b><b>'+(equal?'Totaux équilibrés':'Écart : '+rrMoney(Math.abs(sourceTotal-beneficiaryTotal)/1000))+'</b><p class="muted">'+(pvRequired?'PV du conseil obligatoire : les montants modifient la répartition entre paragraphes.':'PV du conseil non requis : les montants par paragraphe sont identiques.')+'</p>';
+ host.innerHTML='<b>Total sources : '+rrMoney(sourceTotal/1000)+'</b><b>Total bénéficiaires : '+rrMoney(beneficiaryTotal/1000)+'</b><b>'+(equal?'Totaux équilibrés':'Écart : '+rrMoney(Math.abs(sourceTotal-beneficiaryTotal)/1000))+'</b><p class="muted">'+(pvRequired?'PV du conseil obligatoire : les montants modifient la répartition entre sous-paragraphes.':'PV du conseil non requis : les montants par sous-paragraphe sont identiques.')+'</p>';
  const pv=rr$('#reallocationBatchForm').elements;pv.pv_reference.required=pvRequired;pv.pv_date.required=pvRequired;rr$('#reallocationPvFile').required=pvRequired;
  return {sourceTotal,beneficiaryTotal,pvRequired,equal};
 }
