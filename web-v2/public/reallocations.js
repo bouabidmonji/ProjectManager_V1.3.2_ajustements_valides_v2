@@ -68,7 +68,7 @@ function addReallocationSourceLine(){
 function addReallocationBeneficiaryLine(){
  if(!reallocationDataLoaded)return;
  const host=rr$('#reallocationBeneficiaryLines'),row=document.createElement('div');row.className='reallocation-line reallocation-beneficiary-line';
- row.innerHTML='<label>'+(rrAr()?'المشروع المستفيد':'Projet bénéficiaire')+'<select class="rr-beneficiary" required></select></label><label>'+(rrAr()?'المبلغ المخصص (د.ت)':'Montant à affecter (DT)')<input class="rr-beneficiary-amount" type="number" min=".001" step=".001" required></label><button type="button" class="secondary remove-line">×</button><div class="rr-beneficiary-budget muted wide"></div>';
+ row.innerHTML='<label>'+(rrAr()?'المشروع المستفيد':'Projet bénéficiaire')+'<select class="rr-beneficiary" required></select></label><label>'+(rrAr()?'المبلغ المخصص (د.ت)':'Montant à affecter (DT)')+'<input class="rr-beneficiary-amount" type="number" min=".001" step=".001" required></label><button type="button" class="secondary remove-line">×</button><div class="rr-beneficiary-budget muted wide"></div>';
  host.appendChild(row);const select=row.querySelector('.rr-beneficiary');
  select.innerHTML='<option value="">Choisir un projet</option>'+reallocationData.projects.filter(p=>p.operational_status!=='cancelled').map(p=>'<option value="'+p.id+'" data-chapter="'+rrEsc(p.category||'')+'" data-paragraph="'+rrEsc(p.subcategory||'')+'">'+rrEsc(p.project_code)+' — '+rrEsc(projectTitle(p))+'</option>').join('');
  select.addEventListener('change',()=>{const o=select.selectedOptions[0];row.querySelector('.rr-beneficiary-budget').textContent=o&&select.value?'Chapitre : '+(o.dataset.chapter||'non renseigné')+' · Paragraphe : '+(o.dataset.paragraph||'non renseigné'):'';updateReallocationTotals();});
