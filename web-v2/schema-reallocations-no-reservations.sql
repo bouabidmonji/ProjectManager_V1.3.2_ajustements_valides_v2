@@ -9,6 +9,12 @@ SET status='cancelled'
 WHERE status='pending_pv';
 
 UPDATE project_residual_sources s
+SET available_amount=0,status='exhausted',decision='available',release_reason='no_adjudication_residual',released_at=COALESCE(s.released_at,now()),updated_at=now()
+FROM projects p
+WHERE p.id=s.project_id AND s.source_type='adjudication'
+  AND COALESCE(p.initial_cost,0)<=COALESCE(p.awarded_amount,0);
+
+UPDATE project_residual_sources s
 SET available_amount=GREATEST(
       s.source_amount
       - CASE WHEN s.source_type='adjudication' THEN COALESCE(p.adjudication_residual_used,0) ELSE 0 END
@@ -25,6 +31,6 @@ SET available_amount=GREATEST(
     updated_at=now()
 FROM projects p
 
-WHERE p.id=s.project_id AND (s.source_type<>'contract_settlement' OR s.status<>'exhausted');
+WHERE p.id=s.project_id AND (s.source_type<>'contract_settlement' OR s.status<>'exhausted') AND (s.source_type<>'adjudication' OR COALESCE(p.initial_cost,0)>COALESCE(p.awarded_amount,0));
 
 COMMIT;
