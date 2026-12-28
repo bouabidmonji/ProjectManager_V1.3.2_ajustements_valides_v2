@@ -33,4 +33,6 @@ FROM projects p
 
 WHERE p.id=s.project_id AND (s.source_type<>'contract_settlement' OR s.status<>'exhausted') AND (s.source_type<>'adjudication' OR COALESCE(p.initial_cost,0)>COALESCE(p.awarded_amount,0));
 
+COMMENT ON TABLE reallocation_batches IS 'Lots de réaffectation validés en une seule opération. Le PV préalable est obligatoire uniquement lorsque les montants agrégés par chapitre et sous-paragraphe changent.';
+
 COMMIT;
