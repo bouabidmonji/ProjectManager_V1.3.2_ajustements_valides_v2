@@ -114,12 +114,25 @@ function renderMeeting(){
   el.addEventListener('click',activate);
   el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
  });
+ clone.querySelectorAll('.residual-split-item').forEach((button,index)=>button.addEventListener('click',e=>{e.stopPropagation();showMeetingKpiDetail(index===0?'residual-adjudication':'residual-final',rows);}));
  renderAnnualProjects();
  renderMeetingStudies(studies);
  renderMeetingCharts(rows);
 }
 function showMeetingKpiDetail(kind,rows){
  const host=$('meetingKpiDetail');if(!host)return;
+ if(kind==='residual'||kind==='residual-adjudication'||kind==='residual-final'){
+  const allSources=typeof dashboardReallocationSources==='undefined'?[]:dashboardReallocationSources;
+  const wanted=kind==='residual-adjudication'?'adjudication':kind==='residual-final'?'final':null;
+  const items=allSources.filter(v=>(!wanted||v.source_type===wanted)&&Number(v.available_amount||0)>0);
+  const total=items.reduce((n,v)=>n+Number(v.available_amount||0),0);
+  const title=kind==='residual-adjudication'?'Reliquats disponibles après adjudication':kind==='residual-final'?'Reliquats disponibles après clôture':'Reliquats définitifs disponibles';
+  const rowsHtml=items.map(v=>'<div class="kpi-finance-detail-row"><b>'+E(v.project_code||'—')+'</b><span>'+E(v.title_fr||v.title||'Projet sans intitulé')+'</span><small>Reliquat constaté : '+money3(v.source_amount)+' · Déjà réaffecté : '+money3(v.total_reallocated)+' · Disponible : '+money3(v.available_amount)+'</small></div>').join('');
+  host.innerHTML='<div class="kpi-drilldown-head"><div><b>'+E(title)+'</b><small>'+items.length+' source(s) · '+money3(total)+'</small></div><button type="button" class="detail-close">Fermer</button></div><div class="kpi-drilldown-list">'+(rowsHtml||'<p class="muted">Aucun reliquat disponible dans cette catégorie.</p>')+'</div>';
+  host.classList.remove('hidden');host.scrollIntoView({behavior:'smooth',block:'nearest'});
+  host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');
+  return;
+ }
  const configs={
   total:{title:'Nombre total de projets',items:rows},
   done:{title:'Projets réalisés',items:rows.filter(p=>p.operational_status==='completed')},
