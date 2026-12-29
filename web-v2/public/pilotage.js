@@ -12,12 +12,13 @@ function setup(){
  if(toolbar&&!$('meetingLaunch')){let b=document.createElement('button');b.id='meetingLaunch';b.className='primary meeting-launch';b.textContent=t().meeting;b.onclick=openMeeting;toolbar.append(b);}else if($('meetingLaunch'))$('meetingLaunch').textContent=t().meeting;
 }
 function opts(id,vals,first,fmt=x=>x){$(id).innerHTML='<option value="">'+first+'</option>'+vals.map(v=>'<option value="'+E(v)+'">'+E(fmt(v))+'</option>').join('');}
-function shell(){
+function shell(initialFilters={}){
  let x=t();
  $('meetingPage').innerHTML='<div class="meeting-mode"><div class="meeting-sticky-header"><div class="pilotage-heading"><div><span class="eyebrow">PROJECT MANAGER V2</span><h2>'+x.mt+'</h2><p class="muted">'+x.mi+'</p></div><button id="meetingExit" class="secondary">'+(currentLang==='ar'?'العودة إلى لوحة القيادة':'Retour au tableau de bord')+'</button></div><div class="pilotage-filters meeting-filters"><select id="meetingYear"></select><select id="meetingCat"></select><select id="meetingStatus"></select></div></div><div id="meetingKpis"></div><div id="meetingKpiDetail" class="kpi-drilldown hidden" aria-live="polite"></div><section id="meetingStudiesSummary"></section><section id="meetingDashboardExtras"></section><section id="meetingAnnualProjects" class="meeting-annual-projects"></section></div>';
  $('reportsPage').innerHTML='<div class="pilotage-heading"><div><span class="eyebrow">PROJECT MANAGER V2</span><h2>'+x.rt+'</h2><p class="muted">'+x.ri+'</p></div><button id="reportRefresh" class="secondary">'+x.refresh+'</button></div><article class="panel report-filter-sticky"><h3>'+x.summary+'</h3><div class="pilotage-filters"><select id="reportYear"></select><select id="reportCat"></select><select id="reportStatus"></select><select id="reportManager"></select><input id="reportSearch" placeholder="'+x.search+'"></div><button id="generateReport" class="primary">'+x.generate+'</button><p class="muted">'+x.note+'</p></article><div id="reportPreview"></div>';
  let years=[...new Set(allProjects.map(p=>p.initial_programming_year).filter(Boolean))].sort((a,b)=>a-b),cats=[...new Set(allProjects.map(p=>p.category).filter(Boolean))].sort(),mgrs=[...new Set(Object.values(managers).filter(Boolean))].sort();
  opts('meetingYear',years,x.year);opts('meetingCat',cats,x.cat,v=>typeof settingsLabel==='function'?settingsLabel('project_category',v):v);opts('meetingStatus',['not_started','in_progress','blocked','completed','cancelled'],x.status,v=>statusLabel(v));
+ $('meetingYear').value=initialFilters.year||'';$('meetingCat').value=initialFilters.category||'';$('meetingStatus').value=initialFilters.status||'';
  opts('reportYear',years,x.year);opts('reportCat',cats,x.cat,v=>typeof settingsLabel==='function'?settingsLabel('project_category',v):v);opts('reportStatus',['not_started','in_progress','blocked','completed','cancelled'],x.status,v=>statusLabel(v));opts('reportManager',mgrs,x.manager);
  ['Year','Cat','Status'].forEach(k=>$('meeting'+k).addEventListener('change',()=>{renderMeeting();renderAnnualProjects();}));
  ['Year','Cat','Status','Manager','Search'].forEach(k=>$('report'+k).addEventListener(k==='Search'?'input':'change',preview));
@@ -35,15 +36,84 @@ function late(p){let d=end(p),n=new Date();n.setHours(0,0,0,0);return d&&d<n&&![
 function manager(p){return managers[p.id]||'—';}
 function agg(pre){let a=filtered(pre),l=a.filter(late),b=a.filter(p=>p.operational_status==='blocked'),budget=a.reduce((s,p)=>s+Number(p.updated_cost||0),0),spent=a.reduce((s,p)=>s+Number(p.consumed_credits||0),0),avg=a.length?a.reduce((s,p)=>s+Number(p.physical_progress||0),0)/a.length:0;return {a,l,b,budget,spent,avg};}
 function cards(d){let x=t();return [[x.projects,d.a.length],[x.late,d.l.length],[x.blocked,d.b.length],[x.budget,money(d.budget)],[x.spent,money(d.spent)],[x.progress,pct(d.avg)]].map(c=>'<article class="kpi"><small>'+c[0]+'</small><strong>'+c[1]+'</strong></article>').join('');}
-function renderMeeting(){if(!$('meetingKpis'))return;let rows=meetingRows(),studies=meetingStudies(),host=$('meetingKpis'),source=document.querySelector('#dashboardPage .kpi-groups');if(!source)return;let clone=source.cloneNode(true);clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));host.replaceChildren(clone);
- const total=rows.length,done=rows.filter(p=>p.operational_status==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked').length,budget=sum(rows,'updated_cost'),spent=sum(rows,'consumed_credits'),rate=budget?Math.max(0,Math.min(100,spent/budget*100)):0,annualRows=rows.filter(p=>p.annual_is_complete),annualPayments=sum(annualRows,'year_payments'),annualAvailable=sum(annualRows,'annual_available_credit'),annualRate=annualAvailable>0?annualPayments/annualAvailable*100:null,provisional=rows.filter(p=>p.operational_status==='completed'&&!p.financially_closed),finalClosed=rows.filter(p=>p.operational_status==='completed'&&p.financially_closed),late=lateProjects(rows),closureOverdue=rows.filter(p=>p.operational_status==='completed'&&p.closure_code==='overdue');
- const vals=[total,done,late.length,blocked,closureOverdue.length,pct(rate),annualRate===null?'—':pct(annualRate),money(sum(provisional,'provisional_balance')),money(sum(finalClosed,'final_residual'))];clone.querySelectorAll('.kpi strong').forEach((el,i)=>{if(vals[i]!==undefined)el.textContent=vals[i];});
- const subs=clone.querySelectorAll('.kpi small');if(subs[0])subs[0].textContent=currentLang==='ar'?'حسب المرشحات المحددة':($('meetingYear').value?'Programmés en '+$('meetingYear').value:'Toutes années confondues');if(subs[1])subs[1].textContent=(currentLang==='ar'?'نسبة الإنجاز ':'Taux de réalisation ')+pct(total?done/total*100:0);const globalSub=clone.querySelector('.kpi-green small');if(globalSub)globalSub.textContent=money(spent)+' / '+money(budget);const annualSubs=clone.querySelectorAll('.kpi-indigo small');if(annualSubs[0])annualSubs[0].textContent=(currentLang==='ar'?'مدفوعات السنة / الاعتمادات المتاحة':'Paiements de l’exercice / crédit disponible')+' · '+money(annualPayments)+' / '+money(annualAvailable);if(annualSubs[1])annualSubs[1].textContent=(currentLang==='ar'?'المشاريع ذات المعطيات السنوية: ':'Projets avec données annuelles reconstituées : ')+annualRows.length+' / '+rows.length;const annualCard=clone.querySelector('.kpi-indigo');if(annualCard&&annualSubs.length>1){const annualDetails=document.createElement('div');annualDetails.className='kpi-annual-details';annualSubs[0].classList.add('kpi-annual-detail-line');annualSubs[1].classList.add('kpi-annual-detail-line');annualDetails.append(annualSubs[0],annualSubs[1]);const annualRingNode=annualCard.querySelector('.kpi-annual-consumption-ring');annualCard.insertBefore(annualDetails,annualRingNode||null);}const provisionalSub=clone.querySelector('.kpi-navy small');if(provisionalSub)provisionalSub.textContent=currentLang==='ar'?provisional.length+' مشروع منجز دون غلق نهائي':provisional.length+' projet(s) achevé(s) non clôturé(s)';const finalSub=clone.querySelector('.finance-kpis .kpi-purple small');if(finalSub)finalSub.textContent=currentLang==='ar'?finalClosed.length+' مشروع مغلق نهائيا':finalClosed.length+' projet(s) clôturé(s) définitivement';
- const progress=clone.querySelector('.progress-track i');if(progress)progress.style.width=Math.min(100,total?done/total*100:0)+'%';const globalRing=clone.querySelector('.kpi-green .kpi-consumption-ring');if(globalRing)globalRing.innerHTML='<svg viewBox="0 0 52 52" aria-label="'+pct(rate)+'"><circle cx="26" cy="26" r="21" fill="none" stroke="#edf1f5" stroke-width="5"/><circle cx="26" cy="26" r="21" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" transform="rotate(-90 26 26)" stroke-dasharray="'+(Math.min(100,rate)/100*132)+' 132"/><text x="26" y="29" text-anchor="middle">'+Math.round(rate)+'%</text></svg>';
- const annualRing=clone.querySelector('.kpi-indigo .kpi-annual-consumption-ring');if(annualRing){const annualRingValue=annualRate===null?0:Math.max(0,Math.min(100,annualRate))/100*132;annualRing.innerHTML='<svg viewBox="0 0 52 52" aria-label="'+(annualRate===null?'Taux annuel indisponible':pct(annualRate))+'"><circle cx="26" cy="26" r="21" fill="none" stroke="#edf1f5" stroke-width="5"/><circle class="annual-consumption-ring-value" cx="26" cy="26" r="21" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" transform="rotate(-90 26 26)" stroke-dasharray="0 132" data-value="'+annualRingValue+'"/><text x="26" y="29" text-anchor="middle">'+(annualRate===null?'—':Math.round(annualRate)+'%')+'</text></svg>';requestAnimationFrame(()=>{const ring=annualRing.querySelector('.annual-consumption-ring-value');if(ring)ring.setAttribute('stroke-dasharray',ring.dataset.value+' 132');});}
- const kpiKinds=['total','done','late','blocked','closure','consumption','annualConsumption','provisional','final'];
- const kpiTips=currentLang==='ar'?['عرض جميع المشاريع','عرض المشاريع المنجزة','عرض المشاريع المتأخرة','عرض المشاريع المعطلة','عرض المشاريع التي تجاوزت أجل الغلق','عرض المشاريع ذات اعتمادات مستهلكة','عرض المشاريع ذات بيانات الاستهلاك السنوي','عرض الأرصدة المؤقتة الموجبة','عرض البواقي النهائية الموجبة']:['Afficher tous les projets du périmètre','Afficher les projets réalisés','Afficher les projets en retard','Afficher les projets bloqués','Afficher les projets dont le délai de clôture est dépassé','Afficher les projets avec crédits consommés','Afficher les projets disposant de données annuelles reconstituées','Afficher les soldes provisoires positifs','Afficher les reliquats définitifs positifs'];
- clone.querySelectorAll('.kpi').forEach((el,i)=>{el.dataset.meetingKpi=kpiKinds[i];el.classList.add('meeting-kpi-interactive');el.setAttribute('role','button');el.setAttribute('tabindex','0');el.title=kpiTips[i]||'';el.setAttribute('aria-label',kpiTips[i]||'');const activate=()=>showMeetingKpiDetail(kpiKinds[i],rows);el.addEventListener('click',activate);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});});
+function renderMeeting(){
+ if(!$('meetingKpis'))return;
+ const rows=meetingRows(),studies=meetingStudies(),host=$('meetingKpis'),source=document.querySelector('#dashboardPage .kpi-groups');
+ if(!source)return;
+ const clone=source.cloneNode(true);
+ clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+ host.replaceChildren(clone);
+
+ const selectedYear=$('meetingYear').value;
+ const yearRows=allProjects.filter(p=>!selectedYear||String(p.initial_programming_year||'')===selectedYear);
+ const total=rows.length;
+ const done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length;
+ const blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
+ const globalBudget=sum(yearRows.map(p=>({...p,dashboard_reference_credit:Number(p.updated_cost)>0?p.updated_cost:p.initial_cost})),'dashboard_reference_credit');
+ const globalSpent=sum(yearRows,'consumed_credits');
+ const rate=globalBudget?Math.max(0,Math.min(100,globalSpent/globalBudget*100)):0;
+ const currentFiscalYear=Math.max(2026,new Date().getFullYear());
+ const showAnnualKpi=!!selectedYear&&Number(selectedYear)>=currentFiscalYear;
+ const annualRows=showAnnualKpi?allProjects.filter(p=>p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)===Number(selectedYear)):[];
+ const annualPayments=sum(annualRows,'year_payments');
+ const annualAvailable=sum(annualRows,'annual_available_credit');
+ const annualRate=showAnnualKpi&&annualRows.length===allProjects.length&&annualAvailable>0?annualPayments/annualAvailable*100:null;
+ const provisional=rows.filter(p=>p.operational_status==='completed'&&!p.financially_closed&&Number(p.provisional_balance)>0);
+ const provisionalTotal=sum(provisional,'provisional_balance');
+ const reallocationSummary=typeof dashboardReallocationSummary==='undefined'?null:dashboardReallocationSummary;
+ const finalAvailable=reallocationSummary===null?null:Number(reallocationSummary.final_available||0);
+ const adjudicationAvailable=reallocationSummary===null?null:Number(reallocationSummary.adjudication_available||0);
+ const late=lateProjects(rows);
+ const closureOverdue=rows.filter(p=>p.operational_status==='completed'&&p.closure_code==='overdue');
+ const vals=[total,done,late.length,blocked,closureOverdue.length,pct(rate),annualRate===null?'—':pct(annualRate),money(provisionalTotal),finalAvailable===null||adjudicationAvailable===null?'—':money3(finalAvailable+adjudicationAvailable)];
+ clone.querySelectorAll('.kpi strong').forEach((el,i)=>{if(vals[i]!==undefined)el.textContent=vals[i];});
+
+ const subs=clone.querySelectorAll('.kpi small');
+ if(subs[0])subs[0].textContent=currentLang==='ar'?'حسب المرشحات المحددة':(selectedYear?'Programmés en '+selectedYear:'Toutes années confondues');
+ if(subs[1])subs[1].textContent=(currentLang==='ar'?'نسبة الإنجاز ':'Taux de réalisation ')+pct(total?done/total*100:0);
+ const globalSub=clone.querySelector('.kpi-green small');
+ if(globalSub)globalSub.textContent=money(globalSpent)+' / '+money(globalBudget);
+ const annualCard=clone.querySelector('.kpi-indigo');
+ if(annualCard)annualCard.hidden=!showAnnualKpi;
+ const annualSubs=clone.querySelectorAll('.kpi-indigo small');
+ if(annualSubs[0])annualSubs[0].textContent=(currentLang==='ar'?'مدفوعات السنة / الاعتمادات المتاحة':'Paiements de l’exercice / crédit disponible')+' · '+money(annualPayments)+' / '+money(annualAvailable);
+ if(annualSubs[1])annualSubs[1].textContent=(currentLang==='ar'?'المشاريع ذات المعطيات السنوية: ':'Projets avec données annuelles reconstituées : ')+annualRows.length+' / '+allProjects.length;
+ if(annualCard&&annualSubs.length>1){
+  const annualDetails=document.createElement('div');annualDetails.className='kpi-annual-details';
+  annualSubs[0].classList.add('kpi-annual-detail-line');annualSubs[1].classList.add('kpi-annual-detail-line');
+  annualDetails.append(annualSubs[0],annualSubs[1]);
+  const annualRingNode=annualCard.querySelector('.kpi-annual-consumption-ring');
+  annualCard.insertBefore(annualDetails,annualRingNode||null);
+ }
+ const provisionalSub=clone.querySelector('.kpi-navy small');
+ if(provisionalSub)provisionalSub.textContent=currentLang==='ar'?provisional.length+' مشروع منجز دون غلق نهائي':provisional.length+' projet(s) achevé(s) non clôturé(s)';
+ const residualCard=clone.querySelector('.residual-unified');
+ if(residualCard){
+  const split=residualCard.querySelectorAll('.residual-split-item b');
+  if(split[0])split[0].textContent=adjudicationAvailable===null?'—':money3(adjudicationAvailable);
+  if(split[1])split[1].textContent=finalAvailable===null?'—':money3(finalAvailable);
+  const sub=residualCard.querySelector('small');
+  if(sub)sub.textContent=currentLang==='ar'?'إجمالي الرصيدين حسب المصدر':'Total des deux catégories de reliquats disponibles';
+  residualCard.title=currentLang==='ar'?'الأرصدة المتاحة حسب سجل إعادة التخصيص':'Montants disponibles issus du registre des réaffectations';
+ }
+ const progress=clone.querySelector('.progress-track i');
+ if(progress)progress.style.width=Math.min(100,total?done/total*100:0)+'%';
+ const globalRing=clone.querySelector('.kpi-green .kpi-consumption-ring');
+ if(globalRing)globalRing.innerHTML='<svg viewBox="0 0 52 52" aria-label="'+pct(rate)+'"><circle cx="26" cy="26" r="21" fill="none" stroke="#edf1f5" stroke-width="5"/><circle cx="26" cy="26" r="21" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" transform="rotate(-90 26 26)" stroke-dasharray="'+(Math.min(100,rate)/100*132)+' 132"/><text x="26" y="29" text-anchor="middle">'+Math.round(rate)+'%</text></svg>';
+ const annualRing=clone.querySelector('.kpi-indigo .kpi-annual-consumption-ring');
+ if(annualRing){
+  const annualRingValue=annualRate===null?0:Math.max(0,Math.min(100,annualRate))/100*132;
+  annualRing.innerHTML='<svg viewBox="0 0 52 52" aria-label="'+(annualRate===null?'Taux annuel indisponible':pct(annualRate))+'"><circle cx="26" cy="26" r="21" fill="none" stroke="#edf1f5" stroke-width="5"/><circle class="annual-consumption-ring-value" cx="26" cy="26" r="21" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" transform="rotate(-90 26 26)" stroke-dasharray="0 132" data-value="'+annualRingValue+'"/><text x="26" y="29" text-anchor="middle">'+(annualRate===null?'—':Math.round(annualRate)+'%')+'</text></svg>';
+  requestAnimationFrame(()=>{const ring=annualRing.querySelector('.annual-consumption-ring-value');if(ring)ring.setAttribute('stroke-dasharray',ring.dataset.value+' 132');});
+ }
+ const kpiKinds=['total','done','late','blocked','closure','consumption','annualConsumption','provisional','residual'];
+ const kpiTips=currentLang==='ar'?['عرض جميع المشاريع','عرض المشاريع المنجزة','عرض المشاريع المتأخرة','عرض المشاريع المعطلة','عرض المشاريع التي تجاوزت أجل الغلق','عرض المشاريع ذات اعتمادات مستهلكة','عرض المشاريع ذات بيانات الاستهلاك السنوي','عرض الأرصدة المؤقتة الموجبة','عرض الأرصدة المتبقية حسب سجل إعادة التخصيص']:['Afficher tous les projets du périmètre','Afficher les projets réalisés','Afficher les projets en retard','Afficher les projets bloqués','Afficher les projets dont le délai de clôture est dépassé','Afficher les projets avec crédits consommés','Afficher les données de consommation de l’exercice','Afficher les soldes provisoires positifs','Afficher les reliquats disponibles du registre des réaffectations'];
+ clone.querySelectorAll('.kpi').forEach((el,i)=>{
+  el.dataset.meetingKpi=kpiKinds[i];el.classList.add('meeting-kpi-interactive');el.setAttribute('role','button');el.setAttribute('tabindex','0');el.title=kpiTips[i]||'';el.setAttribute('aria-label',kpiTips[i]||'');
+  const activate=()=>showMeetingKpiDetail(kpiKinds[i],rows);
+  el.addEventListener('click',activate);
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
+ });
  renderAnnualProjects();
  renderMeetingStudies(studies);
  renderMeetingCharts(rows);
@@ -78,7 +148,7 @@ function renderMeetingCharts(rows){
  if(typeof renderFundingChart==='function')renderFundingChart(rows,host);
  if(typeof renderCategoryChart==='function')renderCategoryChart(rows,host);
 }
-function openMeeting(){shell();document.querySelectorAll('.page').forEach(n=>n.classList.add('hidden'));$('meetingPage').classList.remove('hidden');document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));$('pageTitle').textContent=t().meeting;}
+function openMeeting(){const initialFilters={year:document.querySelector('#dashboardYear')?.value||'',category:document.querySelector('#dashboardCategory')?.value||'',status:document.querySelector('#dashboardStatus')?.value||''};shell(initialFilters);document.querySelectorAll('.page').forEach(n=>n.classList.add('hidden'));$('meetingPage').classList.remove('hidden');document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));$('pageTitle').textContent=t().meeting;}
 function preview(){let x=t(),d=agg('report'),stats=reportAnalysis(d);$('reportPreview').innerHTML=stats.preview+studiesReportSection(filteredStudies());}
 function studiesReportSection(rows){const ar=currentLang==='ar',labels=ar?{title:'الدراسات — قسم مستقل',desc:'عرض الدراسات بصورة منفصلة عن المشاريع، مع احترام المرشحات المحددة.',code:'الرمز',name:'الدراسة',year:'السنة',category:'الصنف',status:'الوضعية',progress:'التقدم',empty:'لا توجد دراسات مطابقة للمرشحات.'}:{title:'Études — section distincte',desc:'Les études sont présentées séparément des projets et respectent les mêmes filtres.',code:'Code',name:'Intitulé de l’étude',year:'Année',category:'Catégorie',status:'État',progress:'Avancement',empty:'Aucune étude ne correspond aux filtres sélectionnés.'};const completed=rows.filter(p=>p.operational_status==='completed').length,started=rows.filter(p=>p.operational_status==='in_progress'||p.operational_status==='blocked').length;const table='<div class="table-wrap"><table class="pilotage-table"><thead><tr><th>'+labels.code+'</th><th>'+labels.name+'</th><th>'+labels.year+'</th><th>'+labels.category+'</th><th>'+labels.status+'</th><th>'+labels.progress+'</th></tr></thead><tbody>'+(rows.length?rows.map(p=>'<tr><td>'+E(p.project_code||'—')+'</td><td>'+E(projectTitle(p)||'—')+'</td><td>'+E(p.initial_programming_year||'—')+'</td><td>'+E(settingsLabel('project_category',p.category)||p.category||'—')+'</td><td>'+E(statusLabel(p.operational_status))+'</td><td>'+pct(p.physical_progress)+'</td></tr>').join(''):'<tr><td colspan="6">'+labels.empty+'</td></tr>')+'</tbody></table></div>';return '<article class="panel report-section studies-report-section"><h3>'+labels.title+'</h3><p>'+labels.desc+'</p><div class="pilotage-kpis"><div class="kpi"><small>'+(ar?'عدد الدراسات':'Nombre d’études')+'</small><strong>'+rows.length+'</strong></div><div class="kpi"><small>'+(ar?'قيد الإنجاز':'En cours')+'</small><strong>'+started+'</strong></div><div class="kpi"><small>'+(ar?'منجزة':'Terminées')+'</small><strong>'+completed+'</strong></div></div>'+table+'</article>';}
 function reportAnalysis(d){
