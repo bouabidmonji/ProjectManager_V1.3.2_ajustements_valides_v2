@@ -1028,3 +1028,33 @@ body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{righ
 .residual-split-item span{font-size:10px;line-height:1.3;font-weight:650}
 .residual-split-item b{font-size:14px;line-height:1.2;color:#20374d;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .residual-unified>small{margin-top:8px}
+
+/* Animation du graphique « Crédits actualisés par famille d’investissement » */
+.investment-animated-line{
+ stroke-dasharray:1;
+ stroke-dashoffset:1;
+ animation:investment-line-draw 1s cubic-bezier(.4,0,.2,1) forwards;
+}
+.investment-trend-point{cursor:pointer;outline:none}
+.investment-trend-point circle{
+ opacity:0;
+ transform-box:fill-box;
+ transform-origin:center;
+ animation:investment-point-appear .38s ease-out both;
+ animation-delay:calc(820ms + var(--point-index,0) * 85ms);
+ transition:r .16s ease,filter .16s ease;
+}
+.investment-trend-point:hover circle,
+.investment-trend-point:focus-visible circle{
+ r:8;
+ filter:drop-shadow(0 1px 3px rgba(31,55,78,.28));
+}
+@keyframes investment-line-draw{to{stroke-dashoffset:0}}
+@keyframes investment-point-appear{
+ 0%{opacity:0;transform:scale(.25)}
+ 75%{opacity:1;transform:scale(1.18)}
+ 100%{opacity:1;transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+ .investment-animated-line,.investment-trend-point circle{animation:none;stroke-dasharray:none;stroke-dashoffset:0;opacity:1;transform:none}
+}
