@@ -295,9 +295,10 @@ function renderCategoryChart(rows,root=document){
  const axisMoney=v=>{const n=Math.abs(Number(v)||0);if(n>=1000000)return (v/1000000).toFixed(1).replace('.',',')+' M';if(n>=1000)return (v/1000).toFixed(0)+' k';return new Intl.NumberFormat(currentLang==='ar'?'ar-TN':'fr-FR',{maximumFractionDigits:0}).format(v);};
  const xAt=i=>l+(data.length===1?pw/2:i*pw/(data.length-1));
  const yMoney=v=>t+ph-(v/max)*ph;
- const yRate=v=>t+ph-(Math.max(0,Math.min(100,v))/100)*ph;
+ const maxRate=Math.max(100,...data.map(d=>d.rate));
+ const yRate=v=>t+ph-(Math.max(0,v)/maxRate)*ph;
  const bw=Math.min(25,Math.max(12,pw/Math.max(1,data.length)*.19));
- const grid=[0,.25,.5,.75,1].map(v=>{const y=t+ph-v*ph;return '<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" class="chart-grid"/><text x="8" y="'+(y+4)+'" text-anchor="start" class="axis-label axis-money-label">'+axisMoney(max*v)+'</text><text x="'+(w-r+9)+'" y="'+(y+4)+'" class="axis-label">'+Math.round(v*100)+'%</text>';}).join('');
+ const grid=[0,.25,.5,.75,1].map(v=>{const y=t+ph-v*ph;return '<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" class="chart-grid"/><text x="8" y="'+(y+4)+'" text-anchor="start" class="axis-label axis-money-label">'+axisMoney(max*v)+'</text><text x="'+(w-r+9)+'" y="'+(y+4)+'" class="axis-label">'+Math.round(maxRate*v)+'%</text>';}).join('');
  const bars=data.map((d,i)=>{
   const x=xAt(i),ya=yMoney(d.allocated),yc=yMoney(d.consumed);
   const tip=(currentLang==='ar'?'السنة: ':'Année : ')+d.year+' · '+(currentLang==='ar'?'المخصص: ':'Alloué : ')+money(d.allocated)+' · '+(currentLang==='ar'?'المستهلك: ':'Consommé : ')+money(d.consumed)+' · '+(currentLang==='ar'?'نسبة الاستهلاك: ':'Taux de consommation : ')+pct(d.rate)+' · '+d.items.length+' projet(s)';
@@ -305,7 +306,7 @@ function renderCategoryChart(rows,root=document){
  }).join('');
  const line=data.map((d,i)=>xAt(i)+','+yRate(d.rate)).join(' ');
  const points=data.map((d,i)=>'<g class="annual-rate-point" data-consumption-year="'+d.year+'" tabindex="0" role="button"><circle cx="'+xAt(i)+'" cy="'+yRate(d.rate)+'" r="5.5"><title>'+d.year+' · '+pct(d.rate)+'</title></circle><text x="'+xAt(i)+'" y="'+(yRate(d.rate)-12)+'" text-anchor="middle" class="point-label">'+pct(d.rate)+'</text></g>').join('');
- const legend='<div class="annual-consumption-legend"><span><i class="annual-bar-allocated"></i>'+(currentLang==='ar'?'الاعتمادات المخصصة':'Crédits alloués')+'</span><span><i class="annual-bar-consumed"></i>'+(currentLang==='ar'?'الاعتمادات المستهلكة':'Crédits consommés')+'</span><span><i class="annual-rate-key"></i>'+(currentLang==='ar'?'نسبة الاستهلاك':'Taux de consommation')+'</span></div>';
+ const legend='<div class="annual-consumption-legend"><span><i class="annual-bar-allocated"></i>'+(currentLang==='ar'?'الاعتمادات المخصصة':'Crédits alloués')+'</span><span><i class="annual-bar-consumed"></i>'+(currentLang==='ar'?'الاعتمادات المستهلكة تراكميا':'Crédits consommés cumulés')+'</span><span><i class="annual-rate-key"></i>'+(currentLang==='ar'?'نسبة الاستهلاك':'Taux de consommation')+'</span></div>';
  const filter='<label class="annual-consumption-filter">'+(currentLang==='ar'?'السنة':'Année')+'<select id="'+filterId+'"><option value="">'+(currentLang==='ar'?'كل السنوات':'Toutes les années')+'</option>'+years.map(y=>'<option value="'+y+'" '+(String(y)===selectedYear?'selected':'')+'>'+y+'</option>').join('')+'</select></label>';
  host.innerHTML='<div class="annual-consumption-toolbar">'+filter+legend+'</div><div class="svg-scroll"><svg viewBox="0 0 '+w+' '+h+'" class="annual-consumption-svg">'+grid+bars+'<polyline points="'+line+'" class="annual-rate-line"/>'+points+'</svg></div><p class="chart-hint">'+(currentLang==='ar'?'انقر على سنة لعرض المشاريع غير المغلقة نهائيا ذات نسبة استهلاك ضعيفة (≤ 25%).':'Cliquez sur une année pour afficher les projets non clôturés définitivement dont le taux de consommation est faible (≤ 25 %).')+'</p>';
  const select=host.querySelector('#'+filterId);if(select)select.addEventListener('change',()=>renderCategoryChart(rows,root));
