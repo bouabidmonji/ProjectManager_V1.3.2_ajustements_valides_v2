@@ -404,7 +404,7 @@ function renderInvestmentFamilies(rows=allProjects,root=document){
   const grid=[0,.25,.5,.75,1].map(f=>{const value=maxValue*f,y=yAt(value);return '<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" class="chart-grid"/><text x="'+(l-10)+'" y="'+(y+4)+'" text-anchor="end" class="axis-label">'+money(value).replace(' DT','')+'</text>';}).join('');
   const lines=data.map(({item,values})=>{
    const points=values.map((value,i)=>xAt(i)+','+yAt(value)).join(' ');
-   const dots=values.map((value,i)=>'<circle cx="'+xAt(i)+'" cy="'+yAt(value)+'" r="4.5" fill="'+colors[item.key]+'" stroke="white" stroke-width="1.5"><title>'+esc(item.label)+' · '+years[i]+' · '+money(value)+'</title></circle>').join('');
+   const dots=values.map((value,i)=>{const tip=item.label+' · '+years[i]+' · '+money(value)+' · Cliquer pour afficher les projets';return '<g class="investment-trend-point" data-investment-trend-family="'+item.family+'" data-investment-trend-category="'+(item.category||'')+'" data-investment-trend-year="'+years[i]+'" tabindex="0" role="button" aria-label="'+esc(tip)+'"><circle cx="'+xAt(i)+'" cy="'+yAt(value)+'" r="5.5" fill="'+colors[item.key]+'" stroke="white" stroke-width="1.5"><title>'+esc(tip)+'</title></circle></g>';}).join('');
    return '<g><polyline points="'+points+'" fill="none" stroke="'+colors[item.key]+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'</g>';
   }).join('');
   const labels=years.map((year,i)=>'<text x="'+xAt(i)+'" y="'+(h-28)+'" text-anchor="middle" class="axis-label">'+year+'</text>').join('');
@@ -417,13 +417,15 @@ function renderInvestmentFamilies(rows=allProjects,root=document){
  const classifiedHint='<p class="chart-hint">'+known.length+' projet(s) pris en compte · '+money(total)+' de crédits actualisés · '+years.length+' année(s) de programmation</p>';
  host.innerHTML='<div class="investment-family-grid">'+cards+'</div>'+chart+classifiedHint+missing;
  const trendFilter=host.querySelector('#investmentTrendFilter');if(trendFilter)trendFilter.addEventListener('change',()=>{selectedMode=trendFilter.value;const plot=host.querySelector('#investmentTrendPlot');if(plot)plot.innerHTML=drawTrend(selectedMode);});
+ const bindTrendPoints=()=>host.querySelectorAll('.investment-trend-point').forEach(point=>{const open=()=>showInvestmentDetail(rows,{family:point.dataset.investmentTrendFamily,category:point.dataset.investmentTrendCategory||null,year:Number(point.dataset.investmentTrendYear)},root);point.addEventListener('click',open);point.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
+ bindTrendPoints();
  host.querySelectorAll('[data-investment-family]').forEach(el=>el.addEventListener('click',()=>showInvestmentDetail(rows,{family:el.dataset.investmentFamily,category:el.dataset.investmentCategory||null},root)));
  const unclassified=host.querySelector('[data-investment-unclassified]');if(unclassified)unclassified.addEventListener('click',()=>showInvestmentDetail(rows,{unclassified:true},root));
 }
 function showInvestmentDetail(rows,filter,root=document){
  const classified=rows.map(project=>({project,...investmentClassification(project)}));
- const selected=filter.unclassified?classified.filter(x=>!x.family):classified.filter(x=>x.family===filter.family&&(!filter.category||x.category===filter.category));
- const items=selected.map(x=>x.project),label=filter.unclassified?'Projets à classer':filter.category?investmentCategoryLabel(filter.category):investmentFamilyLabel(filter.family),host=root.querySelector('#trendDetail');if(!host)return;
+ const selected=filter.unclassified?classified.filter(x=>!x.family):classified.filter(x=>x.family===filter.family&&(!filter.category||x.category===filter.category)&&(!filter.year||Number(x.project.initial_programming_year)===Number(filter.year)));
+ const items=selected.map(x=>x.project),baseLabel=filter.unclassified?'Projets à classer':filter.category?investmentCategoryLabel(filter.category):investmentFamilyLabel(filter.family),label=filter.year?baseLabel+' — '+filter.year:baseLabel,host=root.querySelector('#trendDetail');if(!host)return;
  host.innerHTML='<div class="detail-title"><div><b>'+esc(label)+'</b><small>'+items.length+' projet(s) · Crédits actualisés : '+money(investmentAmount(items))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>{const c=investmentClassification(p);return '<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(projectTitle(p))+'<small>'+esc(investmentFamilyLabel(c.family)+(c.category?' · '+investmentCategoryLabel(c.category):''))+' · '+money(projectReferenceCredit(p))+'</small></button>';}).join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
  host.classList.remove('hidden');host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
 }
