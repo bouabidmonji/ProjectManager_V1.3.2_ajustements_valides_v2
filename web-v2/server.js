@@ -216,7 +216,7 @@ app.post('/api/auth/logout',(req,res)=>{res.clearCookie('pm_session',{httpOnly:t
 app.get('/api/auth/me',authRequired,(req,res)=>res.json({user:req.user}));
 app.get('/api/dashboard',authRequired,async(_req,res)=>{try{
  const q=await pool.query(`SELECT p.id,p.project_code,p.title,p.title_fr,p.title_ar,p.initial_programming_year,p.current_programming_year,p.category,p.subcategory,p.investment_family,p.investment_category,
- p.initial_cost,p.awarded_amount,p.adjudication_residual_used,p.updated_cost,p.self_funding,p.loan,p.exceptional_aid,p.unassigned_aid,p.assigned_aid,p.other_funding,
+ p.initial_cost,p.awarded_amount,p.adjudication_residual_used,p.updated_cost,EXISTS(SELECT 1 FROM project_credit_movements pcm WHERE pcm.project_id=p.id AND pcm.movement_type='transfer_out' AND pcm.amount_delta<0) AS has_reallocation_transfer_out,p.self_funding,p.loan,p.exceptional_aid,p.unassigned_aid,p.assigned_aid,p.other_funding,
  p.realized_resources,COALESCE(p.realized_resources,0)::numeric+COALESCE((SELECT SUM(pa.amount) FROM project_amendments pa WHERE pa.project_id=p.id),0)::numeric realized_resources_actualized,COALESCE(ar.reallocated_amount,0)::numeric adjudication_reallocated_amount,p.legacy_consumed_credits,CASE WHEN COALESCE(p.legacy_consumed_credits,0)<>0 THEN p.legacy_consumed_credits+COALESCE(pay.paid_after_legacy,0) ELSE COALESCE(pay.paid_total,0) END::numeric consumed_credits,
  p.physical_progress,p.operational_status,p.current_stage,p.programming_date,p.start_date,p.duration_months,
  p.blocked_date,p.blockage_reason,p.corrective_action,p.planned_resumption_date,p.last_update_date,
