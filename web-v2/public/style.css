@@ -111,7 +111,7 @@ body.rtl .kpi-groups .kpi-indigo{padding-right:58px;padding-left:92px}
 .year-progress-line{fill:none;stroke:#d58b32;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1200;stroke-dashoffset:1200;animation:yearDraw 1.2s ease forwards}
 .year-progress-point{fill:#fff;stroke:#d58b32;stroke-width:3}
 @keyframes yearDraw{to{stroke-dashoffset:0}}
-@media(max-width:1200px){.project-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1200px){.project-kpis,.finance-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){.project-kpis,.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:460px){.project-kpis,.finance-kpis{grid-template-columns:1fr}}
 
@@ -1004,3 +1004,27 @@ body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{righ
 .studies-project-item>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .studies-project-item>small{text-align:right;color:#718095;font-size:10px;font-weight:500}
 @media(max-width:560px){.studies-list-heading{align-items:flex-start;flex-direction:column}.studies-project-item{grid-template-columns:1fr auto;gap:4px}.studies-project-item>span{grid-column:1/-1;grid-row:2;white-space:normal}.studies-project-item>small{grid-column:2;grid-row:1}}
+
+.reallocation-independent-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.reallocation-independent-table{min-width:0;padding:14px;border:1px solid #e2e8f0;border-radius:10px;background:#fbfcfe}
+.reallocation-independent-table h3{font-size:14px;margin:0 0 6px}
+.reallocation-source-line,.reallocation-beneficiary-line{grid-template-columns:minmax(0,1fr) minmax(120px,.55fr) auto}
+.rr-source-budget,.rr-beneficiary-budget,.rr-funder-consent{grid-column:1/-1}
+.reallocation-totals{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:14px;padding:12px;background:#f3f6fa;border-radius:9px}
+.reallocation-totals p{flex-basis:100%;margin:0}
+.annual-reallocation-year{padding:12px 0}
+.annual-reallocation-year h3{margin:0}
+.annual-reallocation-year h4{font-size:13px;margin:16px 0 8px}
+.pending-pv-upload{display:grid;gap:6px;min-width:170px}
+.pending-pv-upload input{max-width:220px;font-size:11px}
+@media(max-width:850px){.reallocation-independent-tables{grid-template-columns:1fr}}
+@media(max-width:650px){.reallocation-source-line,.reallocation-beneficiary-line{grid-template-columns:1fr}.reallocation-source-line .remove-line,.reallocation-beneficiary-line .remove-line{justify-self:end}}
+
+/* Carte unifiée des reliquats définitifs */
+.residual-unified{min-width:0}
+.residual-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.residual-split-item{display:grid;gap:5px;min-width:0;padding:9px 8px;border:1px solid #e2e9f0;border-radius:8px;background:#f8fafc;color:#42566d;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+.residual-split-item:hover,.residual-split-item:focus-visible{background:#edf5fb;border-color:#9bbbd3;outline:2px solid #9bbbd3;outline-offset:1px}
+.residual-split-item span{font-size:10px;line-height:1.3;font-weight:650}
+.residual-split-item b{font-size:14px;line-height:1.2;color:#20374d;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.residual-unified>small{margin-top:8px}

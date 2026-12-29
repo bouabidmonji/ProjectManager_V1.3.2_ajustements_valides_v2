@@ -69,7 +69,7 @@ CREATE INDEX IF NOT EXISTS idx_reallocation_allocations_beneficiary ON reallocat
 
 COMMENT ON TABLE project_residual_sources IS 'Origine et disponibilité des reliquats après adjudication, clôture définitive ou annulation de projet. Pour un projet annulé, seul le crédit restant non consommé est réaffectable.';
 COMMENT ON TABLE reallocation_batches IS 'Décisions de réaffectation budgétaire validées par PV du conseil.';
-COMMENT ON TABLE reallocation_allocations IS 'Traçabilité des montants transférés de chaque source vers chaque projet bénéficiaire, avec consentement du bailleur si fonds transférés.';
+COMMENT ON TABLE reallocation_allocations IS 'Ancien modèle source-beneficiaire conservé en lecture pour préserver l’historique. Les nouveaux lots utilisent reallocation_batch_sources et reallocation_batch_beneficiaries sans appariement individuel.';
 
 
 CREATE TABLE IF NOT EXISTS reallocation_batch_documents (
@@ -87,3 +87,45 @@ CREATE TABLE IF NOT EXISTS reallocation_batch_documents (
 -- Reliquat distinct issu du règlement intégral du marché adjugé.
 ALTER TABLE project_residual_sources DROP CONSTRAINT IF EXISTS project_residual_sources_source_type_check;
 ALTER TABLE project_residual_sources ADD CONSTRAINT project_residual_sources_source_type_check CHECK (source_type IN ('adjudication','final','contract_settlement','cancelled_project'));
+
+
+-- Réaffectations en deux tableaux indépendants : sources et bénéficiaires.
+-- Les anciennes lignes reallocation_allocations sont conservées comme historique.
+ALTER TABLE reallocation_batches
+  ALTER COLUMN pv_reference DROP NOT NULL,
+  ALTER COLUMN pv_date DROP NOT NULL,
+  ADD COLUMN IF NOT EXISTS pv_required boolean NOT NULL DEFAULT true;
+ALTER TABLE reallocation_batches DROP CONSTRAINT IF EXISTS reallocation_batches_status_check;
+ALTER TABLE reallocation_batches ADD CONSTRAINT reallocation_batches_status_check
+  CHECK (status IN ('pending_pv','validated','cancelled'));
+
+CREATE TABLE IF NOT EXISTS reallocation_batch_sources (
+  id bigserial PRIMARY KEY,
+  batch_id bigint NOT NULL REFERENCES reallocation_batches(id) ON DELETE RESTRICT,
+  source_id bigint NOT NULL REFERENCES project_residual_sources(id) ON DELETE RESTRICT,
+  project_code_snapshot varchar(80),
+  chapter_code varchar(160),
+  paragraph_code varchar(160),
+  amount numeric(15,3) NOT NULL CHECK (amount > 0),
+  funder_name varchar(200),
+  funder_consent_reference varchar(160),
+  funder_consent_date date,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS reallocation_batch_beneficiaries (
+  id bigserial PRIMARY KEY,
+  batch_id bigint NOT NULL REFERENCES reallocation_batches(id) ON DELETE RESTRICT,
+  beneficiary_project_id bigint NOT NULL REFERENCES projects(id) ON DELETE RESTRICT,
+  project_code_snapshot varchar(80),
+  chapter_code varchar(160),
+  paragraph_code varchar(160),
+  amount numeric(15,3) NOT NULL CHECK (amount > 0),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_reallocation_batch_sources_batch ON reallocation_batch_sources(batch_id);
+CREATE INDEX IF NOT EXISTS idx_reallocation_batch_sources_source ON reallocation_batch_sources(source_id);
+CREATE INDEX IF NOT EXISTS idx_reallocation_batch_beneficiaries_batch ON reallocation_batch_beneficiaries(batch_id);
+CREATE INDEX IF NOT EXISTS idx_reallocation_batch_beneficiaries_project ON reallocation_batch_beneficiaries(beneficiary_project_id);
+
+COMMENT ON TABLE reallocation_batch_sources IS 'Table 1 du lot : crédits prélevés sur les reliquats sources, avec photographie du chapitre et du paragraphe.';
+COMMENT ON TABLE reallocation_batch_beneficiaries IS 'Table 2 du lot : crédits affectés aux projets bénéficiaires, sans lien individuel artificiel avec une ligne source.';
