@@ -8,6 +8,8 @@ const money3=v=>new Intl.NumberFormat(currentLang==='ar'?'ar-TN':'fr-TN',{minimu
 const pct=v=>Number(v||0).toLocaleString(currentLang==='ar'?'ar-TN':'fr-TN',{maximumFractionDigits:1})+' %';
 const statusLabel=s=>{const configured=typeof settingsLabel==='function'?settingsLabel('operational_status',s):null;if(configured&&configured!==s)return configured;return currentLang==='ar'?({not_started:'لم ينطلق',in_progress:'في طور الإنجاز',blocked:'معطل / متوقف',completed:'منجز',cancelled:'ملغى'}[s]||s||'—'):({not_started:'Non démarré',in_progress:'En cours',blocked:'Bloqué / suspendu',completed:'Achevé',cancelled:'Annulé'}[s]||s||'—');};
 const sum=(a,k)=>a.reduce((n,p)=>n+Math.round(Number(p[k]||0)*1000),0)/1000;
+function projectReferenceCredit(project){const updated=Number(String(project?.updated_cost??0).replace(',','.'));if(Number.isFinite(updated)&&updated>0)return updated;const initial=Number(String(project?.initial_cost??0).replace(',','.'));return Number.isFinite(initial)&&initial>0?initial:0;}
+function sumReferenceCredit(rows){return rows.reduce((total,p)=>total+Math.round(projectReferenceCredit(p)*1000),0)/1000;}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function projectTitle(p){if(!p)return '';const fr=p.title_fr||p.project_title_fr||'',ar=p.title_ar||p.project_title_ar||'';return currentLang==='ar'?(ar||fr||p.project_title||p.title||''):(fr||ar||p.project_title||p.title||'');}
 function dateISO(v){
@@ -36,7 +38,7 @@ function applyLanguage(lang){
  const set=(sel,value)=>{const el=$(sel);if(el)el.textContent=value;};
  const navLabel=page=>document.querySelector('.nav[data-page="'+page+'"]');if(navLabel('dashboard'))navLabel('dashboard').textContent=t.dashboard;if(navLabel('annualSummary'))navLabel('annualSummary').textContent=t.annualSummary;if(navLabel('projects'))navLabel('projects').textContent=t.projects;if(navLabel('documents'))navLabel('documents').textContent=t.documents;if(navLabel('gis'))navLabel('gis').textContent=t.gis;if(navLabel('users'))navLabel('users').textContent=t.users;if(navLabel('settings'))navLabel('settings').textContent=ar?'الإعدادات':'Paramétrage';if(navLabel('reallocations'))navLabel('reallocations').textContent=ar?'إعادة تخصيص الاعتمادات':'Reliquats / Réaffectations';
  set('#languageCaption',t.language);set('#logoutBtn',t.logout);
- const headings=[...document.querySelectorAll('#dashboardPage h2')],headingMap=[t.year,(ar?'التوزيع حسب مصادر التمويل':'Répartition par source de financement'),(ar?'الحالة التشغيلية للمشاريع':'État opérationnel des projets'),(ar?'الاعتمادات المحينة حسب عائلة الاستثمار':'Crédits actualisés par famille d’investissement'),(ar?'الاعتمادات المخصصة والمستهلكة ونسبة الاستهلاك حسب السنة':'Crédits alloués, consommés et taux de consommation par année'),t.recent,t.alerts];headings.forEach((el,i)=>{if(headingMap[i])el.textContent=headingMap[i];});
+ const headings=[...document.querySelectorAll('#dashboardPage h2')],headingMap=[t.year,(ar?'التوزيع حسب مصادر التمويل':'Répartition par source de financement'),(ar?'الحالة التشغيلية للمشاريع':'État opérationnel des projets'),(ar?'الاعتمادات المحينة حسب عائلة الاستثمار':'Crédits actualisés par famille d’investissement'),(ar?'الاعتمادات المحينة والمستهلكة تراكميا ونسبة الاستهلاك حسب سنة البرمجة':'Crédits actualisés, consommés cumulés et taux de consommation par année de programmation'),t.recent,t.alerts];headings.forEach((el,i)=>{if(headingMap[i])el.textContent=headingMap[i];});
  const labels=[...document.querySelectorAll('.kpi-label')],values=[t.total,t.done,t.late,t.blocked,t.closureOverdue,t.consumption,t.annualConsumption,t.provisional,t.final,t.adjudicationResidual];labels.forEach((el,i)=>{if(values[i])el.textContent=values[i];});
  const search=$('#projectSearch');if(search)search.placeholder=t.search;
  const year=$('#yearSearch'),state=$('#statusSearch'),cat=$('#categorySearch'),dashYear=$('#dashboardYear');
@@ -154,7 +156,7 @@ function renderDashboard(){
  const globalRows=allRows;
  dashboardSubset=allRows.filter(p=>!isStudyRecord(p));
  const rows=dashboardSubset,total=rows.length,done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length,blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
- const globalBudget=sum(globalRows.map(p=>({...p,dashboard_reference_credit:Number(p.updated_cost)>0? p.updated_cost:p.initial_cost})),'dashboard_reference_credit'),globalSpent=sum(globalRows,'consumed_credits'),rate=globalBudget?Math.max(0,Math.min(100,globalSpent/globalBudget*100)):0;
+ const globalBudget=sumReferenceCredit(globalRows),globalSpent=sum(globalRows,'consumed_credits'),rate=globalBudget?globalSpent/globalBudget*100:0;
  const currentFiscalYear=Math.max(2026,new Date().getFullYear()),showAnnualKpi=!!year&&Number(year)>=currentFiscalYear;
  const annualRows=showAnnualKpi?allProjects.filter(p=>p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)===Number(year)):[],annualPayments=sum(annualRows,'year_payments'),annualAvailable=sum(annualRows,'annual_available_credit'),annualRate=showAnnualKpi&&annualRows.length===allProjects.length&&annualAvailable>0?annualPayments/annualAvailable*100:null;
  const provisional=rows.filter(p=>p.operational_status==='completed'&&!p.financially_closed&&Number(p.provisional_balance)>0);
@@ -172,7 +174,7 @@ function renderDashboard(){
  $('#kAdjudicationResidual').textContent=adjudicationAvailable===null?'—':money3(adjudicationAvailable);$('#kResidualUnifiedTotal').textContent=finalAvailable===null||adjudicationAvailable===null?'—':money3(finalAvailable+adjudicationAvailable);$('#kResidualUnifiedSub').textContent=currentLang==='ar'?'إجمالي الرصيدين حسب المصدر':'Total des deux catégories de reliquats disponibles';
  renderStudiesSummary(allRows);
  bindKpiDrilldowns();
- renderYearChart();renderStatusChart(rows);renderFundingChart(rows);renderCategoryChart(allProjects.filter(p=>!isStudyRecord(p)));renderInvestmentFamilies(allProjects.filter(p=>!isStudyRecord(p)),document);renderRecent(rows);renderAlerts(rows);translateUiTree();
+ renderYearChart();renderStatusChart(rows);renderFundingChart(rows);renderCategoryChart(allProjects);renderInvestmentFamilies(allProjects.filter(p=>!isStudyRecord(p)),document);renderRecent(rows);renderAlerts(rows);translateUiTree();
 }
 const overdueHintControl=$('#longOverdueHint');if(overdueHintControl&&!overdueHintControl.dataset.bound){overdueHintControl.dataset.bound='1';const overduePopup=$('#longOverdueTooltip');document.body.appendChild(overduePopup);const showOverduePopup=()=>{const rect=overdueHintControl.getBoundingClientRect();overduePopup.classList.remove('hidden');const width=Math.min(390,window.innerWidth-24);overduePopup.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12))+'px';overduePopup.style.top=Math.max(12,Math.min(rect.bottom+8,window.innerHeight- Math.min(overduePopup.offsetHeight||280,window.innerHeight-24)-12))+'px';overdueHintControl.setAttribute('aria-expanded','true');};const hideOverduePopup=()=>{overduePopup.classList.add('hidden');overdueHintControl.setAttribute('aria-expanded','false');};overdueHintControl.addEventListener('mouseenter',showOverduePopup);overdueHintControl.addEventListener('mouseleave',hideOverduePopup);overduePopup.addEventListener('mouseenter',showOverduePopup);overduePopup.addEventListener('mouseleave',hideOverduePopup);overdueHintControl.addEventListener('focus',showOverduePopup);overdueHintControl.addEventListener('blur',()=>setTimeout(()=>{if(!overduePopup.matches(':hover'))hideOverduePopup();},120));overdueHintControl.addEventListener('click',e=>{if(e.target.closest('[data-overdue-project]'))return;if(overduePopup.classList.contains('hidden'))showOverduePopup();else hideOverduePopup();});overdueHintControl.addEventListener('keydown',e=>{if(e.key==='Escape')hideOverduePopup();});overduePopup.addEventListener('click',e=>{const item=e.target.closest('[data-overdue-project]');if(item){hideOverduePopup();openProject(item.dataset.overdueProject,'view').catch(err=>alert(err.message));}});document.addEventListener('click',e=>{if(!overdueHintControl.contains(e.target)&&!overduePopup.contains(e.target))hideOverduePopup();});}
 function showKpiDetail(kind){
@@ -244,7 +246,7 @@ function bindKpiDrilldowns(){
 function renderYearChart(root=document,rows=allProjects.filter(p=>!isStudyRecord(p))){
  const years=[...new Set(rows.map(p=>Number(p.initial_programming_year)).filter(Boolean))].sort((a,b)=>a-b);
  if(!years.length){root.querySelector('#yearChart').innerHTML='<p class="muted">Aucune année de programmation renseignée.</p>';return;}
- const vals=years.map(y=>{const items=rows.filter(p=>Number(p.initial_programming_year)===y);const avg=items.length?items.reduce((n,p)=>n+Number(p.physical_progress||0),0)/items.length:0;return {year:y,count:items.length,budget:sum(items,'updated_cost'),progress:avg,items};});
+ const vals=years.map(y=>{const items=rows.filter(p=>Number(p.initial_programming_year)===y);const avg=items.length?items.reduce((n,p)=>n+Number(p.physical_progress||0),0)/items.length:0;return {year:y,count:items.length,budget:sumReferenceCredit(items),progress:avg,items};});
  const max=Math.max(1,...vals.map(x=>x.count)),w=Math.max(590,years.length*105+150),h=270,l=55,r=82,t=30,b=48,pw=w-l-r,ph=h-t-b,bw=Math.min(34,pw/Math.max(1,years.length)*.42);
  const xAt=i=>l+(vals.length===1?pw/2:i*pw/(vals.length-1));
  const yCount=v=>t+ph-v/max*ph,yProgress=v=>t+ph-Math.max(0,Math.min(100,v))/100*ph;
@@ -264,7 +266,7 @@ function donutMarkup(items,total,label){
 }
 function renderStatusChart(rows,root=document){
  const defs=currentLang==='ar'?[['لم ينطلقوا','not_started'],['في طور الإنجاز','in_progress'],['معطلون','blocked'],['منجزون','completed'],['ملغون','cancelled']]:[['Non démarrés','not_started'],['En cours','in_progress'],['Bloqués','blocked'],['Achevés','completed'],['Annulés','cancelled']];
- const items=defs.map(([label,key])=>{const a=rows.filter(p=>key==='blocked'?p.operational_status==='blocked'&&hasProjectStarted(p):effectiveProjectStatus(p)===key);return {label,key:'status',valueKey:key,value:a.length,count:a.length,amount:sum(a,'updated_cost')};});
+ const items=defs.map(([label,key])=>{const a=rows.filter(p=>key==='blocked'?p.operational_status==='blocked'&&hasProjectStarted(p):effectiveProjectStatus(p)===key);return {label,key:'status',valueKey:key,value:a.length,count:a.length,amount:sumReferenceCredit(a)};});
  root.querySelector('#statusChart').innerHTML=donutMarkup(items,rows.length,'État opérationnel');bindDonut('status',root,rows);
 }
 function renderFundingChart(rows,root=document){
@@ -285,7 +287,7 @@ function renderCategoryChart(rows,root=document){
  const chartYears=selectedYear?years.filter(y=>String(y)===selectedYear):years;
  const data=chartYears.map(year=>{
   const items=rows.filter(p=>Number(p.initial_programming_year)===year);
-  const allocated=sum(items,'updated_cost'),consumed=sum(items,'consumed_credits');
+  const allocated=sumReferenceCredit(items),consumed=sum(items,'consumed_credits');
   return {year,items,allocated,consumed,rate:allocated>0?consumed/allocated*100:0};
  });
  const max=Math.max(1,...data.flatMap(x=>[x.allocated,x.consumed]));
@@ -310,10 +312,10 @@ function renderCategoryChart(rows,root=document){
  host.querySelectorAll('[data-consumption-year]').forEach(el=>{const open=()=>showLowConsumptionProjects(Number(el.dataset.consumptionYear),rows,25,root);el.addEventListener('click',open);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
 }
 function showLowConsumptionProjects(year,rows,threshold=25,root=document){
- const items=rows.filter(p=>Number(p.initial_programming_year)===year&&!p.financially_closed&&Number(p.updated_cost)>0&&(Number(p.consumed_credits||0)/Number(p.updated_cost))*100<=threshold);
+ const items=rows.filter(p=>Number(p.initial_programming_year)===year&&!p.financially_closed&&projectReferenceCredit(p)>0&&(Number(p.consumed_credits||0)/projectReferenceCredit(p))*100<=threshold);
  const host=root.querySelector('#categoryDetail');if(!host)return;
  const title=(currentLang==='ar'?'مشاريع ذات استهلاك ضعيف — ':'Projets à faible consommation — ')+year;
- host.innerHTML='<div class="detail-title"><div><b>'+esc(title)+'</b><small>'+items.length+' projet(s) · seuil ≤ '+threshold+' %</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>{const rate=Number(p.updated_cost)>0?Number(p.consumed_credits||0)/Number(p.updated_cost)*100:0;return '<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(projectTitle(p))+'<small>'+statusLabel(p.operational_status)+' · '+pct(rate)+' · '+money(p.consumed_credits)+' / '+money(p.updated_cost)+'</small></button>';}).join(''):'<p class="muted">'+(currentLang==='ar'?'لا توجد مشاريع مطابقة لهذا المعيار.':'Aucun projet ne correspond à ce critère.')+'</p>')+'</div>';
+ host.innerHTML='<div class="detail-title"><div><b>'+esc(title)+'</b><small>'+items.length+' projet(s) · seuil ≤ '+threshold+' %</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>{const referenceCredit=projectReferenceCredit(p),rate=referenceCredit>0?Number(p.consumed_credits||0)/referenceCredit*100:0;return '<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(projectTitle(p))+'<small>'+statusLabel(p.operational_status)+' · '+pct(rate)+' · '+money(p.consumed_credits)+' / '+money(referenceCredit)+'</small></button>';}).join(''):'<p class="muted">'+(currentLang==='ar'?'لا توجد مشاريع مطابقة لهذا المعيار.':'Aucun projet ne correspond à ce critère.')+'</p>')+'</div>';
  host.classList.remove('hidden');host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');
  host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
 }
@@ -355,7 +357,7 @@ function investmentClassification(project){
  return {family:families.includes(family)?family:null,category};
 }
 function investmentAmount(rows){
- return rows.reduce((total,p)=>{const value=Number(String(p.updated_cost??0).replace(',','.'));return total+(Number.isFinite(value)?value:0);},0);
+ return sumReferenceCredit(rows);
 }
 function renderInvestmentFamilies(rows=allProjects,root=document){
  const host=root.querySelector('#allocationTrendChart');if(!host)return;
@@ -421,7 +423,7 @@ function showInvestmentDetail(rows,filter,root=document){
  const classified=rows.map(project=>({project,...investmentClassification(project)}));
  const selected=filter.unclassified?classified.filter(x=>!x.family):classified.filter(x=>x.family===filter.family&&(!filter.category||x.category===filter.category));
  const items=selected.map(x=>x.project),label=filter.unclassified?'Projets à classer':filter.category?investmentCategoryLabel(filter.category):investmentFamilyLabel(filter.family),host=root.querySelector('#trendDetail');if(!host)return;
- host.innerHTML='<div class="detail-title"><div><b>'+esc(label)+'</b><small>'+items.length+' projet(s) · Crédits actualisés : '+money(investmentAmount(items))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>{const c=investmentClassification(p);return '<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(projectTitle(p))+'<small>'+esc(investmentFamilyLabel(c.family)+(c.category?' · '+investmentCategoryLabel(c.category):''))+' · '+money(p.updated_cost)+'</small></button>';}).join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
+ host.innerHTML='<div class="detail-title"><div><b>'+esc(label)+'</b><small>'+items.length+' projet(s) · Crédits actualisés : '+money(investmentAmount(items))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>{const c=investmentClassification(p);return '<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(projectTitle(p))+'<small>'+esc(investmentFamilyLabel(c.family)+(c.category?' · '+investmentCategoryLabel(c.category):''))+' · '+money(projectReferenceCredit(p))+'</small></button>';}).join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
  host.classList.remove('hidden');host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
 }
 function budgetChapterLabel(code){return code==='__unclassified__'?'Chapitre non renseigné':settingsLabel('project_category',code);}
@@ -457,7 +459,7 @@ function showChartDetail(panel,key,value,label,root=document,rows=dashboardSubse
  const host=root.querySelector('#'+(panel==='trend'?'trendDetail':panel==='category'?'categoryDetail':panel+'Detail'));
  if(!host)return;
  const title=key==='trendCategory'?budgetChapterLabel(label)+' — '+value:label;
- host.innerHTML='<div class="detail-title"><div><b>'+esc(title)+'</b><small>'+items.length+' projet(s) · '+money(sum(items,'updated_cost'))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>'<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(projectTitle(p))+'<small>'+statusLabel(p.operational_status)+(p.subcategory?' · '+esc(settingsLabel('project_subcategory',p.subcategory)):'')+' · '+money(p.updated_cost)+'</small></button>').join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
+ host.innerHTML='<div class="detail-title"><div><b>'+esc(title)+'</b><small>'+items.length+' projet(s) · '+money(sumReferenceCredit(items))+'</small></div><button class="detail-close" type="button">Fermer</button></div><div class="detail-items">'+(items.length?items.map(p=>'<button data-open-project="'+p.id+'"><b>'+esc(p.project_code)+'</b> · '+esc(projectTitle(p))+'<small>'+statusLabel(p.operational_status)+(p.subcategory?' · '+esc(settingsLabel('project_subcategory',p.subcategory)):'')+' · '+money(projectReferenceCredit(p))+'</small></button>').join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
  host.classList.remove('hidden');host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');
  host.querySelectorAll('[data-open-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.openProject)));
 }
