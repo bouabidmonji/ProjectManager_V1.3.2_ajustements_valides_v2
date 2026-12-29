@@ -1058,3 +1058,154 @@ body.rtl #meetingPage #meetingKpis .kpi-indigo .kpi-annual-consumption-ring{righ
 @media(prefers-reduced-motion:reduce){
  .investment-animated-line,.investment-trend-point circle{animation:none;stroke-dasharray:none;stroke-dashoffset:0;opacity:1;transform:none}
 }
+
+/* Détails financiers : grille lisible, montants alignés et défilement horizontal sur petit écran */
+.kpi-finance-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.kpi-finance-summary>div{background:#f5f8fb;border:1px solid #e5ebf1;border-radius:9px;padding:10px 12px;min-width:0}
+.kpi-finance-summary small{display:block;color:#718096;font-size:11px;margin-bottom:4px}
+.kpi-finance-summary strong{display:block;color:#243b53;font-size:16px;font-variant-numeric:tabular-nums}
+.kpi-finance-table-wrap{width:100%;overflow-x:auto;margin-top:10px}
+.kpi-finance-table{min-width:850px}
+.kpi-finance-detail-row{display:grid;grid-template-columns:105px minmax(210px,2fr) minmax(105px,1fr) minmax(125px,1fr) minmax(125px,1fr) 75px;align-items:center;gap:10px;width:100%;padding:9px 11px;border:0;border-bottom:1px solid #e9eef3;background:#fff;color:#30475f;text-align:left;font:inherit}
+button.kpi-finance-detail-row{cursor:pointer}
+button.kpi-finance-detail-row:hover{background:#f4f8fb}
+.kpi-finance-detail-header{position:sticky;top:0;background:#edf3f8;color:#53677c;font-size:11px;font-weight:700;border-radius:7px}
+.kpi-finance-detail-row>*{min-width:0}
+.kpi-finance-detail-row .finance-project-title{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.kpi-finance-detail-row .finance-project-status{font-size:11px;color:#718096}
+.kpi-finance-detail-row strong,.kpi-finance-detail-row>span:nth-last-of-type(1),.kpi-finance-detail-row em{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi-finance-detail-row em{font-style:normal;color:#276b91;font-weight:700}
+@media(max-width:700px){.kpi-finance-summary{grid-template-columns:1fr}.kpi-finance-detail-header{display:none}}
+
+
+/* Cartes des familles d'investissement : titres et montants sans chevauchement */
+#allocationTrendChart .investment-family-grid{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:12px;
+ align-items:stretch;
+}
+#allocationTrendChart .investment-family-card{
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+ min-width:0;
+ padding:12px;
+ border:1px solid #e2e9f0;
+ border-radius:10px;
+ background:#fff;
+}
+#allocationTrendChart .investment-family-total{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:start;
+ gap:7px 10px;
+ width:100%;
+ min-width:0;
+ padding:0;
+ border:0;
+ background:transparent;
+ color:#30475f;
+ text-align:left;
+ cursor:pointer;
+}
+#allocationTrendChart .investment-family-total>span:first-child{
+ display:flex;
+ flex-direction:column;
+ gap:4px;
+ min-width:0;
+}
+#allocationTrendChart .investment-family-total>span:first-child b{
+ display:block;
+ font-size:13px;
+ line-height:1.35;
+ overflow-wrap:anywhere;
+}
+#allocationTrendChart .investment-family-total>span:first-child small{
+ color:#718096;
+ font-size:10px;
+ line-height:1.3;
+}
+#allocationTrendChart .investment-family-total>strong{
+ display:block;
+ max-width:100%;
+ color:#243b53;
+ font-size:clamp(12px,1vw,15px);
+ line-height:1.35;
+ font-variant-numeric:tabular-nums;
+ text-align:right;
+ white-space:normal;
+ overflow-wrap:anywhere;
+}
+#allocationTrendChart .investment-family-bar{
+ grid-column:1/-1;
+ display:block;
+ width:100%;
+ height:7px;
+ overflow:hidden;
+ border-radius:99px;
+ background:#edf2f7;
+}
+#allocationTrendChart .investment-family-bar i,
+#allocationTrendChart .investment-category-row .investment-bar i{
+ display:block;
+ height:100%;
+ border-radius:inherit;
+ background:#397da8;
+}
+#allocationTrendChart .investment-category-list{
+ display:grid;
+ gap:7px;
+ min-width:0;
+}
+#allocationTrendChart .investment-category-row{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(42px,.45fr) minmax(92px,auto);
+ align-items:center;
+ gap:8px;
+ width:100%;
+ min-width:0;
+ padding:7px 0 0;
+ border:0;
+ border-top:1px solid #edf1f5;
+ background:transparent;
+ color:#526579;
+ text-align:left;
+ font:inherit;
+ cursor:pointer;
+}
+#allocationTrendChart .investment-category-row>span:first-child{
+ min-width:0;
+ font-size:11px;
+ line-height:1.3;
+ overflow-wrap:anywhere;
+}
+#allocationTrendChart .investment-category-row .investment-bar{
+ display:block;
+ height:6px;
+ overflow:hidden;
+ border-radius:99px;
+ background:#edf2f7;
+}
+#allocationTrendChart .investment-category-row>b{
+ min-width:0;
+ color:#344b63;
+ font-size:11px;
+ line-height:1.3;
+ font-variant-numeric:tabular-nums;
+ text-align:right;
+ white-space:normal;
+ overflow-wrap:anywhere;
+}
+#allocationTrendChart .investment-family-total:hover>span:first-child b,
+#allocationTrendChart .investment-category-row:hover>span:first-child{
+ color:#17618c;
+}
+@media(max-width:1050px){
+ #allocationTrendChart .investment-family-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ #allocationTrendChart .investment-family-grid{grid-template-columns:minmax(0,1fr)}
+ #allocationTrendChart .investment-family-card{padding:11px}
+ #allocationTrendChart .investment-family-total>strong{font-size:14px}
+}

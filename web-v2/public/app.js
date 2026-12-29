@@ -174,9 +174,25 @@ function renderDashboard(){
  $('#kAdjudicationResidual').textContent=adjudicationAvailable===null?'—':money3(adjudicationAvailable);$('#kResidualUnifiedTotal').textContent=finalAvailable===null||adjudicationAvailable===null?'—':money3(finalAvailable+adjudicationAvailable);$('#kResidualUnifiedSub').textContent=currentLang==='ar'?'إجمالي الرصيدين حسب المصدر':'Total des deux catégories de reliquats disponibles';
  renderStudiesSummary(allRows);
  bindKpiDrilldowns();
- renderYearChart();renderStatusChart(rows);renderFundingChart(rows);renderCategoryChart(allProjects);renderInvestmentFamilies(allProjects.filter(p=>!isStudyRecord(p)),document);renderRecent(rows);renderAlerts(rows);translateUiTree();
+ renderYearChart();renderStatusChart(rows);renderFundingChart(rows);renderCategoryChart(allProjects);renderInvestmentFamilies(allProjects,document);renderRecent(rows);renderAlerts(rows);translateUiTree();
 }
 const overdueHintControl=$('#longOverdueHint');if(overdueHintControl&&!overdueHintControl.dataset.bound){overdueHintControl.dataset.bound='1';const overduePopup=$('#longOverdueTooltip');document.body.appendChild(overduePopup);const showOverduePopup=()=>{const rect=overdueHintControl.getBoundingClientRect();overduePopup.classList.remove('hidden');const width=Math.min(390,window.innerWidth-24);overduePopup.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12))+'px';overduePopup.style.top=Math.max(12,Math.min(rect.bottom+8,window.innerHeight- Math.min(overduePopup.offsetHeight||280,window.innerHeight-24)-12))+'px';overdueHintControl.setAttribute('aria-expanded','true');};const hideOverduePopup=()=>{overduePopup.classList.add('hidden');overdueHintControl.setAttribute('aria-expanded','false');};overdueHintControl.addEventListener('mouseenter',showOverduePopup);overdueHintControl.addEventListener('mouseleave',hideOverduePopup);overduePopup.addEventListener('mouseenter',showOverduePopup);overduePopup.addEventListener('mouseleave',hideOverduePopup);overdueHintControl.addEventListener('focus',showOverduePopup);overdueHintControl.addEventListener('blur',()=>setTimeout(()=>{if(!overduePopup.matches(':hover'))hideOverduePopup();},120));overdueHintControl.addEventListener('click',e=>{if(e.target.closest('[data-overdue-project]'))return;if(overduePopup.classList.contains('hidden'))showOverduePopup();else hideOverduePopup();});overdueHintControl.addEventListener('keydown',e=>{if(e.key==='Escape')hideOverduePopup();});overduePopup.addEventListener('click',e=>{const item=e.target.closest('[data-overdue-project]');if(item){hideOverduePopup();openProject(item.dataset.overdueProject,'view').catch(err=>alert(err.message));}});document.addEventListener('click',e=>{if(!overdueHintControl.contains(e.target)&&!overduePopup.contains(e.target))hideOverduePopup();});}
+
+function renderFinancialKpiDetail(host,items,kind,title,summary){
+ const annual=kind==='annual',amountKey=annual?'year_payments':'consumed_credits';
+ const baseKey=annual?'annual_available_credit':null;
+ const denominator=p=>annual?Number(p[baseKey]||0):projectReferenceCredit(p);
+ const totalSpent=sum(items,amountKey),totalBase=items.reduce((n,p)=>n+Math.round(denominator(p)*1000),0)/1000;
+ const rowsHtml=items.map(p=>{
+  const base=denominator(p),spent=Number(p[amountKey]||0),rate=base?spent/base*100:null;
+  return '<button type="button" class="kpi-finance-detail-row" data-finance-project="'+esc(p.id)+'"><b>'+esc(p.project_code||'—')+'</b><span class="finance-project-title">'+esc(projectTitle(p)||'Intitulé non renseigné')+'</span><span class="finance-project-status">'+esc(statusLabel(p.operational_status))+'</span><strong>'+money3(spent)+'</strong><span>'+money3(base)+'</span><em>'+(rate===null?'—':pct(rate))+'</em></button>';
+ }).join('');
+ const header='<div class="kpi-finance-detail-row kpi-finance-detail-header"><b>Code</b><span>Projet</span><span>État</span><strong>'+(annual?'Paiements exercice':'Consommé')+'</strong><span>'+(annual?'Crédit disponible':'Crédit actualisé')+'</span><em>Taux</em></div>';
+ host.innerHTML='<div class="kpi-drilldown-head"><div><b>'+esc(title)+'</b><small>'+esc(summary)+' · '+items.length+' projet(s)</small></div><button type="button" class="detail-close" id="closeKpiDrilldown">Fermer</button></div><div class="kpi-finance-summary"><div><small>Montant consommé / payé</small><strong>'+money3(totalSpent)+'</strong></div><div><small>'+(annual?'Crédit disponible':'Crédit actualisé')+'</small><strong>'+money3(totalBase)+'</strong></div><div><small>Taux global</small><strong>'+(totalBase?pct(totalSpent/totalBase*100):'—')+'</strong></div></div><div class="kpi-finance-table-wrap"><div class="kpi-finance-table">'+header+(rowsHtml||'<p class="muted">Aucune donnée détaillée disponible pour ce filtre.</p>')+'</div></div>';
+ host.querySelectorAll('[data-finance-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.financeProject)));
+ host.classList.remove('hidden');host.scrollIntoView({behavior:'smooth',block:'nearest'});
+ host.querySelector('#closeKpiDrilldown').onclick=()=>host.classList.add('hidden');
+}
 function showKpiDetail(kind){
  const rows=dashboardSubset||[];let title='',items=[],summary='',amountField='updated_cost';
  if(kind==='late'){title='Projets en retard';items=lateProjects(rows);}
@@ -188,21 +204,20 @@ function showKpiDetail(kind){
   title='Détail de la consommation globale';
   const selectedYear=$('#dashboardYear')?.value;
   items=allProjects.filter(p=>!selectedYear||String(p.initial_programming_year||'')===selectedYear);
-  const budget=sum(items.map(p=>({...p,dashboard_reference_credit:Number(p.updated_cost)>0?p.updated_cost:p.initial_cost})),'dashboard_reference_credit');
+  const budget=sumReferenceCredit(items);
   const spent=sum(items,'consumed_credits');
   summary=(selectedYear?'Programmation '+selectedYear:'Toutes années')+' : '+money(spent)+' / '+money(budget)+' · '+pct(budget?spent/budget*100:0);
  }
  if(kind==='annual'){
   title='Détail de la consommation de l’exercice';
   const selectedYear=$('#dashboardYear')?.value;
-  items=selectedYear?allProjects.filter(p=>!isStudyRecord(p)&&p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)===Number(selectedYear)):[];
+  items=selectedYear?allProjects.filter(p=>p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)===Number(selectedYear)):[ ];
   const payments=sum(items,'year_payments'),available=sum(items,'annual_available_credit');
-  summary='Exercice '+(selectedYear||'non sélectionné')+' : '+money(payments)+' / '+money(available)+' · '+pct(available?payments/available*100:0)+' · '+items.length+' / '+allProjects.filter(p=>!isStudyRecord(p)).length+' projets avec données annuelles complètes';
+  summary='Exercice '+(selectedYear||'non sélectionné')+' : '+money(payments)+' / '+money(available)+' · '+pct(available?payments/available*100:0)+' · '+items.length+' / '+allProjects.length+' projets avec données annuelles complètes';
  }
  const host=$('#kpiDrilldown');if(!host)return;
  if(kind==='consumption'||kind==='annual'){
-  const rowsHtml=items.map(p=>'<div class="kpi-finance-detail-row"><b>'+esc(p.project_code||'—')+'</b><span>'+esc(projectTitle(p))+'</span><small>'+money(kind==='annual'?p.year_payments:p.consumed_credits)+' / '+money(kind==='annual'?p.annual_available_credit:(Number(p.updated_cost)>0?p.updated_cost:p.initial_cost))+'</small></div>').join('');
-  host.innerHTML='<div class="kpi-drilldown-head"><div><b>'+esc(title)+'</b><small>'+esc(summary)+'</small></div><button type="button" class="detail-close" id="closeKpiDrilldown">Fermer</button></div><div class="kpi-drilldown-list">'+(rowsHtml||'<p class="muted">Aucune donnée détaillée disponible pour ce filtre.</p>')+'</div>';
+  renderFinancialKpiDetail(host,items,kind,title,summary);translateUiTree();return;
  }else{
   host.innerHTML='<div class="kpi-drilldown-head"><div><b>'+esc(title)+'</b><small>'+items.length+' projet(s) · '+money(sum(items,amountField))+'</small></div><button type="button" class="detail-close" id="closeKpiDrilldown">Fermer</button></div><div class="kpi-drilldown-list">'+(items.length?items.map(p=>'<button type="button" data-kpi-project="'+p.id+'"><b>'+esc(p.project_code)+'</b><span>'+esc(projectTitle(p))+'</span><small>'+esc(p.closure_status||statusLabel(p.operational_status))+' · '+money(p[amountField])+'</small></button>').join(''):'<p class="muted">Aucun projet correspondant.</p>')+'</div>';
   host.querySelectorAll('[data-kpi-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.kpiProject)));

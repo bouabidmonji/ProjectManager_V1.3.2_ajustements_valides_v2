@@ -49,9 +49,9 @@ function renderMeeting(){
  const total=rows.length;
  const done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length;
  const blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
- const globalBudget=sum(yearRows.map(p=>({...p,dashboard_reference_credit:Number(p.updated_cost)>0?p.updated_cost:p.initial_cost})),'dashboard_reference_credit');
+ const globalBudget=sumReferenceCredit(yearRows);
  const globalSpent=sum(yearRows,'consumed_credits');
- const rate=globalBudget?Math.max(0,Math.min(100,globalSpent/globalBudget*100)):0;
+ const rate=globalBudget?globalSpent/globalBudget*100:0;
  const currentFiscalYear=Math.max(2026,new Date().getFullYear());
  const showAnnualKpi=!!selectedYear&&Number(selectedYear)>=currentFiscalYear;
  const annualRows=showAnnualKpi?allProjects.filter(p=>p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)===Number(selectedYear)):[];
@@ -123,22 +123,13 @@ function showMeetingKpiDetail(kind,rows){
  const host=$('meetingKpiDetail');if(!host)return;
  if(kind==='consumption'||kind==='annualConsumption'){
   const selectedYear=$('meetingYear').value;
-  const items=kind==='consumption'
-   ?allProjects.filter(p=>!selectedYear||String(p.initial_programming_year||'')===selectedYear)
-   :allProjects.filter(p=>selectedYear&&p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)===Number(selectedYear));
-  const budget=kind==='consumption'?sum(items.map(p=>({...p,meeting_reference_credit:Number(p.updated_cost)>0?p.updated_cost:p.initial_cost})),'meeting_reference_credit'):sum(items,'annual_available_credit');
-  const spent=kind==='consumption'?sum(items,'consumed_credits'):sum(items,'year_payments');
-  const rate=budget?spent/budget*100:0;
-  const title=kind==='consumption'?'Détail de la consommation globale':'Détail de la consommation de l’exercice';
-  const summary=kind==='consumption'
-   ?(selectedYear?'Programmation '+selectedYear:'Toutes années')+' : '+money(spent)+' / '+money(budget)+' · '+pct(rate)
-   :'Exercice '+(selectedYear||'non sélectionné')+' : '+money(spent)+' / '+money(budget)+' · '+pct(rate)+' · '+items.length+' / '+allProjects.length+' projets avec données annuelles complètes';
-  const rowsHtml=items.map(p=>'<button type="button" data-meeting-project="'+E(p.id)+'"><b>'+E(p.project_code||'—')+'</b><span>'+E(projectTitle(p)||'—')+'</span><small>'+E(statusLabel(p.operational_status))+' · '+money(kind==='consumption'?p.consumed_credits:p.year_payments)+'</small></button>').join('');
-  host.innerHTML='<div class="kpi-drilldown-head"><div><b>'+E(title)+'</b><small>'+E(summary)+'</small></div><button type="button" class="detail-close">Fermer</button></div><div class="kpi-drilldown-list">'+(rowsHtml||'<p class="muted">Aucune donnée correspondant à cet exercice.</p>')+'</div>';
-  host.classList.remove('hidden');host.scrollIntoView({behavior:'smooth',block:'nearest'});
-  host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');
-  host.querySelectorAll('[data-meeting-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.meetingProject)));
-  return;
+  const annual=kind==='annualConsumption';
+  const items=annual?allProjects.filter(p=>selectedYear&&p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)===Number(selectedYear)):allProjects.filter(p=>!selectedYear||String(p.initial_programming_year||'')===selectedYear);
+  const budget=annual?sum(items,'annual_available_credit'):sumReferenceCredit(items);
+  const spent=sum(items,annual?'year_payments':'consumed_credits');
+  const title=annual?'Détail de la consommation de l’exercice':'Détail de la consommation globale';
+  const summary=annual?'Exercice '+(selectedYear||'non sélectionné')+' : '+money(spent)+' / '+money(budget)+' · '+pct(budget?spent/budget*100:0)+' · '+items.length+' / '+allProjects.length+' projets avec données annuelles complètes':(selectedYear?'Programmation '+selectedYear:'Toutes années')+' : '+money(spent)+' / '+money(budget)+' · '+pct(budget?spent/budget*100:0);
+  renderFinancialKpiDetail(host,items,annual?'annual':'consumption',title,summary);return;
  }
  if(kind==='residual'||kind==='residual-adjudication'||kind==='residual-final'){
   const allSources=typeof dashboardReallocationSources==='undefined'?[]:dashboardReallocationSources;
@@ -171,14 +162,15 @@ function showMeetingKpiDetail(kind,rows){
 }
 function renderMeetingCharts(rows){
  const host=$('meetingDashboardExtras');if(!host)return;
+ const financialRows=[...rows,...meetingStudies()];
  const ar=currentLang==='ar';
  const labels=ar?{heading:'الرسوم البيانية للمشاريع حسب المرشحات',year:'توزيع المشاريع حسب سنة البرمجة',families:'الاعتمادات المحينة حسب عائلة الاستثمار',states:'الوضعية التشغيلية للمشاريع',funding:'التوزيع حسب مصادر التمويل',category:'الاعتمادات المخصصة والمستهلكة ونسبة الاستهلاك حسب السنة'}:{heading:'Graphiques du tableau de bord — périmètre filtré',year:'Répartition des projets par année',families:'Crédits actualisés par famille d’investissement',states:'État opérationnel des projets',funding:'Répartition par source de financement',category:'Crédits alloués, consommés et taux de consommation par année'};
  host.innerHTML='<h2>'+labels.heading+'</h2><div class="dashboard-grid charts-grid meeting-native-charts"><article class="panel wide-chart"><div class="panel-head"><div><h3>'+labels.year+'</h3></div></div><div id="yearChart" class="chart-area"></div></article><article class="panel compact-chart"><div class="panel-head"><div><h3>'+labels.funding+'</h3></div></div><div id="fundingChart" class="donut-host"></div><div id="fundingDetail" class="chart-detail hidden"></div></article><article class="panel compact-chart"><div class="panel-head"><div><h3>'+labels.states+'</h3></div></div><div id="statusChart" class="donut-host"></div><div id="statusDetail" class="chart-detail hidden"></div></article><article class="panel trend-panel investment-families-panel"><div class="panel-head"><div><h3>'+labels.families+'</h3><p class="muted">'+(ar?'التوزيع حسب عائلة الاستثمار، مع تفصيل البنية التحتية حسب الفئة':'Infrastructure détaillée par catégorie, embellissement et matériel présentés globalement')+'</p></div></div><div id="allocationTrendChart" class="investment-family-chart"></div><p class="chart-hint">'+(ar?'تعتمد المبالغ على الاعتمادات المحينة':'Les montants reposent sur les crédits actualisés')+'</p><div id="trendDetail" class="chart-detail hidden"></div></article><article class="panel annual-panel"><div class="panel-head"><div><h3>'+labels.category+'</h3></div></div><div id="categoryChart" class="category-chart annual-consumption-chart"></div><div id="categoryDetail" class="chart-detail hidden"></div></article></div>';
  if(typeof renderYearChart==='function')renderYearChart(host,rows);
- if(typeof renderInvestmentFamilies==='function')renderInvestmentFamilies(rows,host);
+ if(typeof renderInvestmentFamilies==='function')renderInvestmentFamilies(financialRows,host);
  if(typeof renderStatusChart==='function')renderStatusChart(rows,host);
  if(typeof renderFundingChart==='function')renderFundingChart(rows,host);
- if(typeof renderCategoryChart==='function')renderCategoryChart(rows,host);
+ if(typeof renderCategoryChart==='function')renderCategoryChart(financialRows,host);
 }
 function openMeeting(){const initialFilters={year:document.querySelector('#dashboardYear')?.value||'',category:document.querySelector('#dashboardCategory')?.value||'',status:document.querySelector('#dashboardStatus')?.value||''};shell(initialFilters);document.querySelectorAll('.page').forEach(n=>n.classList.add('hidden'));$('meetingPage').classList.remove('hidden');document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));$('pageTitle').textContent=t().meeting;}
 function preview(){let x=t(),d=agg('report'),stats=reportAnalysis(d);$('reportPreview').innerHTML=stats.preview+studiesReportSection(filteredStudies());}
