@@ -121,6 +121,25 @@ function renderMeeting(){
 }
 function showMeetingKpiDetail(kind,rows){
  const host=$('meetingKpiDetail');if(!host)return;
+ if(kind==='consumption'||kind==='annualConsumption'){
+  const selectedYear=$('meetingYear').value;
+  const items=kind==='consumption'
+   ?allProjects.filter(p=>!selectedYear||String(p.initial_programming_year||'')===selectedYear)
+   :allProjects.filter(p=>selectedYear&&p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)===Number(selectedYear));
+  const budget=kind==='consumption'?sum(items.map(p=>({...p,meeting_reference_credit:Number(p.updated_cost)>0?p.updated_cost:p.initial_cost})),'meeting_reference_credit'):sum(items,'annual_available_credit');
+  const spent=kind==='consumption'?sum(items,'consumed_credits'):sum(items,'year_payments');
+  const rate=budget?spent/budget*100:0;
+  const title=kind==='consumption'?'Détail de la consommation globale':'Détail de la consommation de l’exercice';
+  const summary=kind==='consumption'
+   ?(selectedYear?'Programmation '+selectedYear:'Toutes années')+' : '+money(spent)+' / '+money(budget)+' · '+pct(rate)
+   :'Exercice '+(selectedYear||'non sélectionné')+' : '+money(spent)+' / '+money(budget)+' · '+pct(rate)+' · '+items.length+' / '+allProjects.length+' projets avec données annuelles complètes';
+  const rowsHtml=items.map(p=>'<button type="button" data-meeting-project="'+E(p.id)+'"><b>'+E(p.project_code||'—')+'</b><span>'+E(projectTitle(p)||'—')+'</span><small>'+E(statusLabel(p.operational_status))+' · '+money(kind==='consumption'?p.consumed_credits:p.year_payments)+'</small></button>').join('');
+  host.innerHTML='<div class="kpi-drilldown-head"><div><b>'+E(title)+'</b><small>'+E(summary)+'</small></div><button type="button" class="detail-close">Fermer</button></div><div class="kpi-drilldown-list">'+(rowsHtml||'<p class="muted">Aucune donnée correspondant à cet exercice.</p>')+'</div>';
+  host.classList.remove('hidden');host.scrollIntoView({behavior:'smooth',block:'nearest'});
+  host.querySelector('.detail-close').onclick=()=>host.classList.add('hidden');
+  host.querySelectorAll('[data-meeting-project]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.meetingProject)));
+  return;
+ }
  if(kind==='residual'||kind==='residual-adjudication'||kind==='residual-final'){
   const allSources=typeof dashboardReallocationSources==='undefined'?[]:dashboardReallocationSources;
   const wanted=kind==='residual-adjudication'?'adjudication':kind==='residual-final'?'final':null;
