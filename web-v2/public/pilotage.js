@@ -49,9 +49,9 @@ function renderMeeting(){
  const total=rows.length;
  const done=rows.filter(p=>effectiveProjectStatus(p)==='completed').length;
  const blocked=rows.filter(p=>p.operational_status==='blocked'&&hasProjectStarted(p)).length;
- const globalBudget=sum(yearRows.map(p=>({...p,dashboard_reference_credit:Number(p.updated_cost)>0?p.updated_cost:p.initial_cost})),'dashboard_reference_credit');
+ const globalBudget=sumReferenceCredit(yearRows);
  const globalSpent=sum(yearRows,'consumed_credits');
- const rate=globalBudget?Math.max(0,Math.min(100,globalSpent/globalBudget*100)):0;
+ const rate=globalBudget?globalSpent/globalBudget*100:0;
  const currentFiscalYear=Math.max(2026,new Date().getFullYear());
  const showAnnualKpi=!!selectedYear&&Number(selectedYear)>=currentFiscalYear;
  const annualRows=showAnnualKpi?allProjects.filter(p=>p.annual_is_complete&&Number(p.annual_summary?.fiscal_year||0)===Number(selectedYear)):[];
